@@ -1,17 +1,19 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
 
+const backend = process.env.RMS_VITE_BACKEND || 'http://127.0.0.1:8080'
+
 // Vite phục vụ HTML/CSS/JS và chuyển /api + /ws sang backend cổng 8080.
 export default defineConfig({
   server: {
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8080',
+        target: backend,
         changeOrigin: true,
       },
       '/ws': {
-        target: 'http://127.0.0.1:8080',
+        target: backend,
         changeOrigin: true,
         ws: true,
       },
@@ -20,27 +22,27 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        index: resolve(__dirname, 'index.html'),
-        home: resolve(__dirname, 'home.html'),
-        register: resolve(__dirname, 'register.html'),
-        profile: resolve(__dirname, 'profile.html'),
-        menu: resolve(__dirname, 'menu.html'),
-        cart: resolve(__dirname, 'cart.html'),
-        reservations: resolve(__dirname, 'reservations.html'),
-        myOrders: resolve(__dirname, 'my-orders.html'),
-        qr: resolve(__dirname, 'qr.html'),
-        staffTables: resolve(__dirname, 'staff/tables.html'),
-        staffOrders: resolve(__dirname, 'staff/orders.html'),
-        staffReservations: resolve(__dirname, 'staff/reservations.html'),
-        kitchen: resolve(__dirname, 'kitchen/index.html'),
-        adminDashboard: resolve(__dirname, 'admin/dashboard.html'),
-        adminUsers: resolve(__dirname, 'admin/users.html'),
-        adminMenu: resolve(__dirname, 'admin/menu.html'),
-        adminCategories: resolve(__dirname, 'admin/categories.html'),
-        adminTables: resolve(__dirname, 'admin/tables.html'),
-        adminDiscounts: resolve(__dirname, 'admin/discounts.html'),
-        adminSettings: resolve(__dirname, 'admin/settings.html'),
-        adminAudit: resolve(__dirname, 'admin/audit.html'),
+        index: resolve(import.meta.dirname, 'index.html'),
+        home: resolve(import.meta.dirname, 'home.html'),
+        register: resolve(import.meta.dirname, 'register.html'),
+        profile: resolve(import.meta.dirname, 'profile.html'),
+        menu: resolve(import.meta.dirname, 'menu.html'),
+        cart: resolve(import.meta.dirname, 'cart.html'),
+        reservations: resolve(import.meta.dirname, 'reservations.html'),
+        myOrders: resolve(import.meta.dirname, 'my-orders.html'),
+        qr: resolve(import.meta.dirname, 'qr.html'),
+        staffTables: resolve(import.meta.dirname, 'staff/tables.html'),
+        staffOrders: resolve(import.meta.dirname, 'staff/orders.html'),
+        staffReservations: resolve(import.meta.dirname, 'staff/reservations.html'),
+        kitchen: resolve(import.meta.dirname, 'kitchen/index.html'),
+        adminDashboard: resolve(import.meta.dirname, 'admin/dashboard.html'),
+        adminUsers: resolve(import.meta.dirname, 'admin/users.html'),
+        adminMenu: resolve(import.meta.dirname, 'admin/menu.html'),
+        adminCategories: resolve(import.meta.dirname, 'admin/categories.html'),
+        adminTables: resolve(import.meta.dirname, 'admin/tables.html'),
+        adminDiscounts: resolve(import.meta.dirname, 'admin/discounts.html'),
+        adminSettings: resolve(import.meta.dirname, 'admin/settings.html'),
+        adminAudit: resolve(import.meta.dirname, 'admin/audit.html'),
       },
     },
   },
