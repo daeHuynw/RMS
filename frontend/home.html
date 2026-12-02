@@ -3,28 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trang chủ — RMS</title>
+    <title data-en="Home — RMS">Trang chủ — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/home.css" />
   </head>
-  <body>
+  <body class="customer-theme home-page">
     <main class="home">
       <section class="home-hero">
-        <p class="home-eyebrow rise">Restaurant Management System</p>
+        <p class="home-eyebrow rise" data-en="Dining &amp; reservations">Ẩm thực &amp; đặt bàn</p>
         <h1 id="home-title" class="home-title">Chào mừng đến RMS</h1>
         <p id="home-sub" class="home-sub muted rise">Xem thực đơn · đăng nhập để đặt bàn rồi gọi món sau check-in</p>
         <div id="home-cta" class="home-cta rise"></div>
-        <p class="home-scrollcue" aria-hidden="true">↓</p>
       </section>
       <section class="home-rooms">
         <header class="home-rooms-head rise">
-          <p class="home-eyebrow">Lối vào</p>
-          <h2 class="home-rooms-title">Chọn không gian của bạn</h2>
+          <h2 class="home-rooms-title" data-en="Explore RMS">Khám phá RMS</h2>
         </header>
         <div id="home-grid" class="home-grid"></div>
       </section>
     </main>
-    <button type="button" class="to-top" aria-label="Lên đầu trang">↑</button>
+    <button type="button" class="to-top" aria-label="Lên đầu trang" data-en-label="Back to top">↑</button>
     <script type="module" src="/src/pages/home.js"></script>
   </body>
 </html>
