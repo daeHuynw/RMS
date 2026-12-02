@@ -1,8 +1,10 @@
+import { statusNames } from '../../status.js'
+import { copy, setCopy, showCopy } from '../../localize.js'
 import { api, accessToken } from '../../api.js'
 import { CART_ROLES, mountAppNav } from '../../nav.js'
 import { clearCart, getCart, removeFromCart, setCartQty } from '../../cart.js'
 import { requireRoles } from '../../auth.js'
-import { escapeHtml, money, sendErrorText, sendIdempotent } from '../../utils.js'
+import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../../utils.js'
 
 await mountAppNav()
 await requireRoles(CART_ROLES)
@@ -24,14 +26,14 @@ let orderContext = null
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function render() {
   const items = getCart()
   listEl.innerHTML = ''
   if (!items.length) {
-    listEl.innerHTML = '<p class="muted">Giỏ trống. Vào <a href="/menu.html">thực đơn</a> thêm món.</p>'
+    listEl.innerHTML = '<p class="muted"><span data-en="Your cart is empty. Browse the">Giỏ trống. Vào</span> <a href="/menu.html" data-en="menu">thực đơn</a> <span data-en="to add dishes.">thêm món.</span></p>'
     checkoutEl.hidden = true
     return
   }
@@ -44,19 +46,19 @@ function render() {
     row.innerHTML = `
       <div>
         <strong>${escapeHtml(item.name)}</strong>
-        <span class="muted"> · ${money(item.price)}</span>
+        <span class="muted"> · ${moneyCopy(item.price)}</span>
       </div>
       <div class="cart-qty">
         <button type="button" data-dec="${item.id}">−</button>
         <span>${item.quantity}</span>
         <button type="button" data-inc="${item.id}">+</button>
-        <button type="button" class="btn-secondary" data-rm="${item.id}">Xóa</button>
+        <button type="button" class="btn-secondary" data-rm="${item.id}" data-en="Remove">Xóa</button>
       </div>
     `
     listEl.append(row)
   }
   const sum = document.createElement('p')
-  sum.innerHTML = `<strong>Tạm tính: ${money(total)}</strong>`
+  sum.innerHTML = `<strong>${copy('Tạm tính:', 'Subtotal:')} ${moneyCopy(total)}</strong>`
   listEl.append(sum)
   checkoutEl.hidden = false
 }
@@ -78,11 +80,11 @@ listEl.addEventListener('click', (event) => {
 placeBtn.addEventListener('click', async () => {
   const items = getCart()
   if (!items.length) {
-    flash('Giỏ trống', true)
+    flash(["Giỏ trống", "Your cart is empty"], true)
     return
   }
   if (!orderContext) {
-    flash('Chưa thể đặt — cần staff check-in sau khi đặt bàn', true)
+    flash(["Chưa thể đặt — cần staff check-in sau khi đặt bàn", "Check in with staff before placing an order"], true)
     return
   }
   placeBtn.disabled = true
@@ -97,11 +99,13 @@ placeBtn.addEventListener('click', async () => {
     )
     clearCart()
     render()
-    flash(`Đã đặt ${order.orderNumber}`, false)
+    flash([`Đã đặt ${order.orderNumber}`, `Placed ${order.orderNumber}`], false)
     lastOrderEl.hidden = false
-    lastOrderEl.textContent = `${order.orderNumber} · ${order.status} · ${money(order.totalAmount)}`
+    const [statusVi, statusEn] = statusNames(order.status)
+    setCopy(lastOrderEl, `${order.orderNumber} · ${statusVi} · ${money(order.totalAmount, 'vi-VN')}`,
+      `${order.orderNumber} · ${statusEn} · ${money(order.totalAmount, 'en-US')}`)
   } catch (err) {
-    flash(sendErrorText(err, 'Đặt món thất bại'), true)
+    flash(sendErrorText(err, ["Đặt món thất bại", "Could not place the order"]), true)
   } finally {
     placeBtn.disabled = false
   }
@@ -111,14 +115,13 @@ async function loadContext() {
   if (!accessToken()) return
   try {
     orderContext = await api('/orders/context')
-    subEl.textContent = `Bàn ${orderContext.tableCode} · sẵn sàng đặt`
+    setCopy(subEl, `Bàn ${orderContext.tableCode} · sẵn sàng đặt`, `Table ${orderContext.tableCode} · ready to order`)
     hintEl.hidden = false
-    hintEl.textContent = 'Chỉnh số lượng rồi bấm Đặt món.'
+    setCopy(hintEl, "Chỉnh số lượng rồi bấm Đặt món.", "Adjust quantities and select Place order.")
   } catch {
     orderContext = null
     hintEl.hidden = false
-    hintEl.textContent =
-      'Giỏ vẫn giữ món, nhưng chỉ đặt được sau khi staff check-in (xem Đặt bàn).'
+    setCopy(hintEl, "Giỏ vẫn giữ món, nhưng chỉ đặt được sau khi staff check-in (xem Đặt bàn).", "Your cart is saved. You can place your order after staff check-in.")
   }
 }
 
