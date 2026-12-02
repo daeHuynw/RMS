@@ -1,8 +1,12 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy } from '../../status.js'
+import { getLocale, onLanguageChange } from '../../i18n.js'
+import { copy, setCopy, showCopy, translated } from '../../localize.js'
 import { api } from '../../api.js'
 import { fetchMe } from '../../auth.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml, money } from '../../utils.js'
+import { escapeHtml, money, moneyCopy } from '../../utils.js'
 
 await mountAppNav()
 
@@ -20,35 +24,35 @@ const notifUnread = document.querySelector('#notif-unread')
 
 function showError(message) {
   errorEl.hidden = false
-  errorEl.textContent = message
+  showCopy(errorEl, message)
 }
 
 /** Chỉ về login khi session thật sự mất — không xóa token vì một API admin lỗi. */
 async function explainLoadError(err) {
   if (err.status === 403) {
-    showError('Tài khoản không có quyền ADMIN cho API này (403).')
+    showError(["Tài khoản không có quyền ADMIN cho API này (403).", "Administrator access is required (403)."])
     return
   }
   if (err.status === 401) {
     const me = await fetchMe()
     if (!me) {
-      showError('Phiên đăng nhập hết hạn. Hãy đăng nhập lại.')
+      showError(["Phiên đăng nhập hết hạn. Hãy đăng nhập lại.", "Your session expired. Sign in again."])
       window.setTimeout(() => {
         window.location.href = '/'
       }, 1200)
       return
     }
     showError(
-      `API từ chối xác thực (401) dù vẫn login được. ${err.path || ''} ${err.message || ''}`.trim(),
+      apiFeedback(err, ['Không xác thực được yêu cầu bảng điều khiển.', 'Could not authenticate the dashboard request.']),
     )
     return
   }
-  showError(err.message || 'Tải dashboard thất bại')
+  showError(apiFeedback(err, ["Tải dashboard thất bại", "Could not load the dashboard"]))
 }
 
 function moneyShort(value) {
   const n = Number(value || 0)
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}tr`
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}${translated('tr', 'M')}`
   if (n >= 1_000) return `${Math.round(n / 1_000)}k`
   return String(Math.round(n))
 }
@@ -77,8 +81,7 @@ function eachDay(fromIso, toIso) {
 }
 
 function shortDayLabel(iso) {
-  const [, m, d] = iso.split('-')
-  return `${Number(m)}/${Number(d)}`
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(getLocale(), { month: 'numeric', day: 'numeric' })
 }
 
 /**
@@ -87,7 +90,7 @@ function shortDayLabel(iso) {
  */
 function renderBarChart(container, points, { formatTip, barClass = 'dash-bar' } = {}) {
   if (!points.length) {
-    container.innerHTML = '<p class="muted">Chưa có dữ liệu để vẽ biểu đồ.</p>'
+    container.innerHTML = '<p class="muted" data-en="No chart data.">Chưa có dữ liệu để vẽ biểu đồ.</p>'
     return
   }
 
@@ -146,16 +149,25 @@ async function loadDashboard() {
     api(`/admin/dashboard/peak-hours?${q}`),
   ])
 
+  renderDashboard({ overview, revenue, orders, top, peak, from: form.from.value, to: form.to.value })
+}
+
+let dashboardData
+onLanguageChange(() => { if (dashboardData) renderDashboard(dashboardData) })
+
+function renderDashboard(data) {
+  dashboardData = data
+  const { overview, revenue, orders, top, peak, from, to } = data
   overviewEl.hidden = false
   overviewEl.innerHTML = `
-    <div class="dash-card"><strong>${overview.orderCount}</strong><span>Đơn</span></div>
-    <div class="dash-card"><strong>${overview.customerCount}</strong><span>Khách (đã login)</span></div>
-    <div class="dash-card"><strong>${money(overview.revenue)}</strong><span>Doanh thu</span></div>
-    <div class="dash-card"><strong>${overview.occupiedTables}/${overview.reservedTables}/${overview.availableTables}</strong><span>OCC/RES/AVL</span></div>
+    <div class="dash-card"><strong>${overview.orderCount}</strong><span data-en="Orders">Đơn</span></div>
+    <div class="dash-card"><strong>${overview.customerCount}</strong><span data-en="Signed-in guests">Khách (đã login)</span></div>
+    <div class="dash-card"><strong>${moneyCopy(overview.revenue)}</strong><span data-en="Revenue">Doanh thu</span></div>
+    <div class="dash-card"><strong>${overview.occupiedTables}/${overview.reservedTables}/${overview.availableTables}</strong><span data-en="Occupied / reserved / available">OCC/RES/AVL</span></div>
   `
 
   const byDay = new Map((revenue.daily || []).map((r) => [String(r.day).slice(0, 10), Number(r.revenue) || 0]))
-  const revenuePoints = eachDay(form.from.value, form.to.value).map((day) => ({
+  const revenuePoints = eachDay(from, to).map((day) => ({
     label: shortDayLabel(day),
     value: byDay.get(day) || 0,
     title: day,
@@ -166,18 +178,18 @@ async function loadDashboard() {
   })
 
   revenueEl.innerHTML = (revenue.daily || []).length
-    ? `<ul>${revenue.daily.map((r) => `<li>${escapeHtml(String(r.day).slice(0, 10))} · ${money(r.revenue)}</li>`).join('')}</ul>
-       <p><strong>Tổng: ${money(revenue.total)}</strong></p>`
-    : '<p class="muted">Chưa có thanh toán SUCCESS trong khoảng.</p>'
+    ? `<ul>${revenue.daily.map((r) => `<li>${escapeHtml(String(r.day).slice(0, 10))} · ${moneyCopy(r.revenue)}</li>`).join('')}</ul>
+       <p><strong>${copy('Tổng:', 'Total:')} ${moneyCopy(revenue.total)}</strong></p>`
+    : '<p class="muted" data-en="No successful payments in this period.">Chưa có thanh toán SUCCESS trong khoảng.</p>'
 
   orderEl.innerHTML = `
-    <p>Tổng ${orders.total} · Hủy ${orders.cancelled} · tỉ lệ ${(Number(orders.cancellationRate) * 100).toFixed(1)}%</p>
-    <ul>${(orders.byStatus || []).map((s) => `<li>${escapeHtml(s.status)} · ${s.total}</li>`).join('')}</ul>
+    <p>${copy('Tổng', 'Total')} ${orders.total} · ${copy('Hủy', 'Cancelled')} ${orders.cancelled} · ${copy('tỉ lệ', 'rate')} ${(Number(orders.cancellationRate) * 100).toFixed(1)}%</p>
+    <ul>${(orders.byStatus || []).map((s) => `<li>${statusCopy(s.status)} · ${s.total}</li>`).join('')}</ul>
   `
 
   topEl.innerHTML = (top || []).length
-    ? `<ul>${top.map((t) => `<li>${escapeHtml(t.itemName)} × ${t.quantitySold} · ${money(t.revenue)}</li>`).join('')}</ul>`
-    : '<p class="muted">Chưa có món COMPLETED.</p>'
+    ? `<ul>${top.map((t) => `<li>${escapeHtml(t.itemName)} × ${t.quantitySold} · ${moneyCopy(t.revenue)}</li>`).join('')}</ul>`
+    : '<p class="muted" data-en="No completed dishes.">Chưa có món COMPLETED.</p>'
 
   const byHour = new Map((peak || []).map((p) => [Number(p.hour), Number(p.total) || 0]))
   const peakPoints = Array.from({ length: 24 }, (_, hour) => ({
@@ -185,16 +197,16 @@ async function loadDashboard() {
     value: byHour.get(hour) || 0,
   }))
   renderBarChart(peakChartEl, peakPoints, {
-    formatTip: (p) => `${p.label}:00 · ${p.value} đơn`,
+    formatTip: (p) => `${p.label}:00 · ${p.value} ${translated('đơn', 'orders')}`,
     barClass: 'dash-bar dash-bar-peak',
   })
 
   const peakSorted = [...(peak || [])].sort((a, b) => Number(b.total) - Number(a.total)).slice(0, 5)
   peakEl.innerHTML = peakSorted.length
-    ? `<p class="muted">Top giờ:</p><ul>${peakSorted
-        .map((p) => `<li>${String(p.hour).padStart(2, '0')}:00 · ${p.total} đơn</li>`)
+    ? `<p class="muted" data-en="Peak hours:">Top giờ:</p><ul>${peakSorted
+        .map((p) => `<li>${String(p.hour).padStart(2, '0')}:00 · ${p.total} ${copy('đơn', 'orders')}</li>`)
         .join('')}</ul>`
-    : '<p class="muted">Chưa có dữ liệu giờ.</p>'
+    : '<p class="muted" data-en="No hourly data.">Chưa có dữ liệu giờ.</p>'
 }
 
 async function loadNotifications() {
@@ -202,10 +214,10 @@ async function loadNotifications() {
     api('/notifications/unread-count'),
     api('/notifications'),
   ])
-  notifUnread.textContent = `Chưa đọc: ${count.unread}`
+  setCopy(notifUnread, `Chưa đọc: ${count.unread}`, `Unread: ${count.unread}`)
   notifList.innerHTML = rows.length
     ? `<ul>${rows.map((n) => `<li class="${n.read ? 'muted' : ''}"><strong>${escapeHtml(n.title)}</strong> · ${escapeHtml(n.content || '')}</li>`).join('')}</ul>`
-    : '<p class="muted">Không có thông báo.</p>'
+    : '<p class="muted" data-en="No notifications.">Không có thông báo.</p>'
 }
 
 form.addEventListener('submit', async (event) => {
