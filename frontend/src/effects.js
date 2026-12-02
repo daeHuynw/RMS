@@ -1,17 +1,18 @@
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
 export function splitText(el) {
-  if (!el || el.dataset.splitDone) return
+  if (!el || motion.matches || el.querySelector('.char')) return
   const text = el.textContent.trim()
   el.setAttribute('aria-label', text)
   el.setAttribute('data-split', '')
   el.textContent = ''
+  const graphemes = new Intl.Segmenter(document.documentElement.lang)
   let i = 0
   text.split(/\s+/).forEach((word, w, all) => {
     const wrap = document.createElement('span')
     wrap.className = 'word'
     wrap.setAttribute('aria-hidden', 'true')
-    for (const ch of word) {
+    for (const { segment: ch } of graphemes.segment(word)) {
       const s = document.createElement('span')
       s.className = 'char'
       s.style.setProperty('--i', i++)
@@ -21,31 +22,36 @@ export function splitText(el) {
     el.appendChild(wrap)
     if (w < all.length - 1) el.appendChild(document.createTextNode(' '))
   })
-  el.dataset.splitDone = '1'
 }
 
-const io = new IntersectionObserver((entries) => {
+const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries) => {
   entries.forEach((e) => {
     if (e.isIntersecting) {
       e.target.classList.add('is-in')
       io.unobserve(e.target)
     }
   })
-}, { threshold: 0.15 })
+}, { threshold: 0.12 }) : null
 
 export function reveal(root = document) {
   root.querySelectorAll('[data-split], .rise').forEach((el) => {
     if (el.classList.contains('is-in')) return
-    if (reduce) el.classList.add('is-in')
-    else io.observe(el)
+    if (motion.matches || !io) {
+      el.classList.add('is-in')
+      return
+    }
+    el.classList.add('reveal-pending')
+    io.observe(el)
   })
 }
 
 export function initToTop() {
   const toTop = document.querySelector('.to-top')
   if (!toTop) return
-  addEventListener('scroll', () => toTop.classList.toggle('active', scrollY > 400), { passive: true })
-  toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }))
+  const sync = () => toTop.classList.toggle('active', scrollY > 400)
+  addEventListener('scroll', sync, { passive: true })
+  sync()
+  toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: motion.matches ? 'auto' : 'smooth' }))
 }
 
 document.querySelectorAll('[data-split]').forEach(splitText)
