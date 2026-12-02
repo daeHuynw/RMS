@@ -206,3 +206,28 @@
     bottom: -45%;
   }
 }
+
+.home-page:not(.home-ops-page) .app-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  transition: background-color var(--t-base), border-color var(--t-base);
+}
+
+.home-page:not(.home-ops-page) .app-nav-inner {
+  max-width: 66rem;
+}
+
+.home-page:not(.home-ops-page) .app-nav:not(.is-scrolled) {
+  --ink: #faf6ef;
+  --ink-2: #faf6ef;
+  --muted: #f0dfca;
+  --line: #e2c9a5;
+}
+
+.home-page:not(.home-ops-page) .app-nav.is-scrolled {
+  background: var(--cream);
+  border-color: var(--line);
+}
