@@ -1,7 +1,10 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy } from '../../status.js'
+import { showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireCustomer } from '../auth/requireCustomer.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml, money, formatDateTime } from '../../utils.js'
+import { escapeHtml, moneyCopy, dateTimeCopy } from '../../utils.js'
 
 await mountAppNav()
 
@@ -15,7 +18,7 @@ try {
   const rows = await api('/orders/my')
   loadingEl.hidden = true
   if (!rows.length) {
-    listEl.innerHTML = '<p class="muted">Chưa có đơn nào. Đặt bàn, nhờ nhân viên check-in khi tới, rồi gọi món từ Thực đơn.</p>'
+    listEl.innerHTML = '<p class="muted" data-en="No orders yet. Reserve a table, check in with staff and order from the menu.">Chưa có đơn nào. Đặt bàn, nhờ nhân viên check-in khi tới, rồi gọi món từ Thực đơn.</p>'
   } else {
     for (const order of rows) {
       const card = document.createElement('article')
@@ -23,15 +26,15 @@ try {
       const lines = (order.items || [])
         .map(
           (i) =>
-            `<li>${escapeHtml(i.itemName)} × ${i.quantity} · ${money(i.unitPrice)}</li>`,
+            `<li>${escapeHtml(i.itemName)} × ${i.quantity} · ${moneyCopy(i.unitPrice)}</li>`,
         )
         .join('')
       card.innerHTML = `
         <div class="order-card-head">
           <strong>${escapeHtml(order.orderNumber)}</strong>
-          <span class="badge">${escapeHtml(order.status)}</span>
+          <span class="badge">${statusCopy(order.status)}</span>
         </div>
-        <p class="muted">${escapeHtml(order.tableCode || '—')} · ${formatDateTime(order.createdAt)} · ${money(order.totalAmount)}</p>
+        <p class="muted">${escapeHtml(order.tableCode || '—')} · ${dateTimeCopy(order.createdAt)} · ${moneyCopy(order.totalAmount)}</p>
         <ul class="order-lines">${lines}</ul>
       `
       listEl.append(card)
@@ -40,5 +43,5 @@ try {
 } catch (err) {
   loadingEl.hidden = true
   errorEl.hidden = false
-  errorEl.textContent = err.message || 'Không tải được đơn'
+  showCopy(errorEl, apiFeedback(err, ["Không tải được đơn", "Could not load your orders"]))
 }
