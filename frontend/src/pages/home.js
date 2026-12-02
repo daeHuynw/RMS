@@ -51,7 +51,8 @@ function renderHome() {
     : translated('Xem thực đơn, chọn bàn và gọi món khi đến nhà hàng.', 'Explore the menu, reserve a table and order when you arrive.')
 
   if (isOps) {
-    ctaEl.innerHTML = ghostBtn('/staff/tables.html', translated('Vào ca làm', 'Open workspace'))
+    const workspace = hasAnyRole(me, ['STAFF', 'ADMIN']) ? '/staff/tables.html' : '/kitchen/'
+    ctaEl.innerHTML = ghostBtn(workspace, translated('Vào ca làm', 'Open workspace'))
       + ghostBtn('/menu.html', translated('Thực đơn', 'Menu'))
   } else {
     const booking = '/reservations.html'
