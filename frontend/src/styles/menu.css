@@ -90,3 +90,54 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+.customer-theme .menu-shell {
+  max-width: 56rem;
+}
+
+.customer-theme .menu-link { color: var(--wine); }
+
+.customer-theme .chip {
+  padding: .55rem .9rem;
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  transition: background-color var(--t-fast), color var(--t-fast);
+}
+
+.customer-theme .chip-active,
+.customer-theme .chip:hover {
+  border-color: var(--wine);
+  background: var(--wine);
+  color: var(--cream);
+}
+
+.customer-theme .menu-item {
+  gap: clamp(.75rem, 3vw, 1.5rem);
+  padding: 1.15rem 0;
+  border-color: var(--line);
+}
+
+.customer-theme .menu-item h2 {
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 600;
+}
+
+.customer-theme .menu-thumb {
+  width: clamp(72px, 15vw, 120px);
+  height: clamp(72px, 15vw, 120px);
+  border-radius: 0;
+  border-color: var(--line);
+}
+
+.customer-theme .price {
+  color: var(--wine);
+}
+
+@media (max-width: 460px) {
+  .customer-theme .menu-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .customer-theme .menu-thumb { grid-column: 1 / -1; }
+}
