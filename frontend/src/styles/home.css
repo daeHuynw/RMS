@@ -309,3 +309,11 @@
     animation-delay: calc(var(--n, 0) * 35ms);
   }
 }
+
+.home-page:not(.home-ops-page) .app-nav-cart {
+  color: #3d0a11;
+}
+
+.home-page:not(.home-ops-page) .app-nav-cart:hover {
+  color: var(--cream);
+}
