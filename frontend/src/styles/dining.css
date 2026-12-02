@@ -47,38 +47,22 @@
   letter-spacing: .13em;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-
-  .app-nav-dining .app-nav-brand { view-transition-name: rms-brand; }
-  html::view-transition { background: #201416; }
-  html::view-transition-old(root) { animation: dining-out .68s ease both; }
-  html::view-transition-new(root) { animation: dining-in .68s ease both; }
-  html::view-transition-group(rms-brand) { animation: dining-logo .68s ease both; }
-  html::view-transition-old(rms-brand) { display: none; }
-  html::view-transition-new(rms-brand) { animation: none; }
+.dining-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-toast);
+  display: grid;
+  place-items: center;
+  background: var(--dining-dark);
+  color: var(--dining-ivory);
+  font: 600 clamp(1.8rem, 4vw, 2.9rem)/1 var(--font-display);
+  letter-spacing: .16em;
 }
 
-@keyframes dining-out {
-  0% { opacity: 1; }
-  38%, 100% { opacity: 0; }
-}
+.dining-curtain-out { animation: dining-fade .34s ease both; }
+.dining-curtain-in { animation: dining-fade .38s ease reverse both; pointer-events: none; }
 
-@keyframes dining-in {
-  0%, 56% { opacity: 0; }
-  100% { opacity: 1; }
-}
-
-@keyframes dining-logo {
-  0%, 18%, 79%, 100% { opacity: 0; }
-  37%, 60% { opacity: 1; }
-  from, to {
-    top: 50vh;
-    left: 50vw;
-    transform: translate(-50%, -50%) scale(1.65);
-    filter: brightness(0) invert(.92);
-  }
-}
+@keyframes dining-fade { from { opacity: 0; } to { opacity: 1; } }
 
 .app-nav-dining .app-nav-language { margin-inline-start: auto; }
 .app-nav-dining .app-nav-language button { border-color: transparent; }
