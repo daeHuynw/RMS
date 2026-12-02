@@ -1,3 +1,6 @@
+import { statusCopy } from '../../status.js'
+import { apiFeedback } from '../../feedback.js'
+import { copy, setCopy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
@@ -19,14 +22,14 @@ let categories = []
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function resetForm() {
   form.categoryId.value = ''
   form.name.value = ''
   form.description.value = ''
-  formTitle.textContent = 'Thêm danh mục'
+  setCopy(formTitle, "Thêm danh mục", "Add category")
 }
 
 function render() {
@@ -36,12 +39,12 @@ function render() {
     tr.innerHTML = `
       <td>${escapeHtml(cat.name)}</td>
       <td class="muted">${escapeHtml(cat.description || '')}</td>
-      <td><span class="badge ${cat.active ? 'badge-on' : 'badge-off'}">${cat.active ? 'Active' : 'Off'}</span></td>
+      <td><span class="badge ${cat.active ? 'badge-on' : 'badge-off'}">${statusCopy(cat.active ? 'ACTIVE' : 'INACTIVE')}</span></td>
       <td>
         <div class="admin-actions">
-          <button type="button" data-edit="${cat.id}" class="btn-secondary">Sửa</button>
+          <button type="button" data-edit="${cat.id}" class="btn-secondary" data-en="Edit">Sửa</button>
           <button type="button" data-toggle="${cat.id}" class="${cat.active ? 'btn-danger' : ''}">
-            ${cat.active ? 'Tắt' : 'Bật'}
+            ${cat.active ? copy('Tắt', 'Disable') : copy('Bật', 'Enable')}
           </button>
         </div>
       </td>
@@ -67,30 +70,32 @@ form.addEventListener('submit', async (event) => {
   try {
     if (id) {
       await api(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
-      flash('Đã cập nhật danh mục', false)
+      flash(["Đã cập nhật danh mục", "Category updated"], false)
     } else {
       await api('/admin/categories', { method: 'POST', body: JSON.stringify(payload) })
-      flash('Đã thêm danh mục', false)
+      flash(["Đã thêm danh mục", "Category added"], false)
     }
     resetForm()
     await load()
   } catch (err) {
-    flash(err.message || 'Lưu thất bại', true)
+    flash(apiFeedback(err, ["Lưu thất bại", "Could not save your changes"]), true)
   }
 })
 
 resetBtn.addEventListener('click', resetForm)
 
 bodyEl.addEventListener('click', async (event) => {
-  const editId = event.target.getAttribute?.('data-edit')
-  const toggleId = event.target.getAttribute?.('data-toggle')
+  const action = event.target.closest?.('button')
+  if (!action) return
+  const editId = action.getAttribute('data-edit')
+  const toggleId = action.getAttribute('data-toggle')
   if (editId) {
     const cat = categories.find((c) => String(c.id) === editId)
     if (!cat) return
     form.categoryId.value = cat.id
     form.name.value = cat.name
     form.description.value = cat.description || ''
-    formTitle.textContent = `Sửa #${cat.id}`
+    setCopy(formTitle, `Sửa #${cat.id}`, `Edit #${cat.id}`)
     return
   }
   if (toggleId) {
@@ -101,10 +106,10 @@ bodyEl.addEventListener('click', async (event) => {
         method: 'PATCH',
         body: JSON.stringify({ active: !cat.active }),
       })
-      flash(cat.active ? 'Đã tắt danh mục' : 'Đã bật danh mục', false)
+      flash(cat.active ? ['Đã tắt danh mục', 'Category disabled'] : ['Đã bật danh mục', 'Category enabled'], false)
       await load()
     } catch (err) {
-      flash(err.message || 'Đổi trạng thái thất bại', true)
+      flash(apiFeedback(err, ["Đổi trạng thái thất bại", "Could not update the status"]), true)
     }
   }
 })

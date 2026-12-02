@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin · Danh mục — RMS</title>
+    <title data-en="Admin · Categories — RMS">Admin · Danh mục — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
   </head>
@@ -12,14 +12,14 @@
       <section class="card admin-shell">
         <header class="admin-header">
           <div>
-            <h1>Danh mục</h1>
-            <p class="muted">Quản lý category món ăn</p>
+            <h1 data-en="Categories">Danh mục</h1>
+            <p class="muted" data-en="Manage menu categories">Quản lý category món ăn</p>
           </div>
           <nav class="admin-nav">
-            <a href="/admin/menu.html">Món</a>
-            <a href="/admin/discounts.html">Giảm giá</a>
-            <a href="/menu.html">Xem thực đơn</a>
-            <a href="/">Trang chủ</a>
+            <a href="/admin/menu.html" data-en="Dish">Món</a>
+            <a href="/admin/discounts.html" data-en="Discounts">Giảm giá</a>
+            <a href="/menu.html" data-en="Explore the menu">Xem thực đơn</a>
+            <a href="/" data-en="Home">Trang chủ</a>
           </nav>
         </header>
 
@@ -28,29 +28,29 @@
 
         <div class="admin-grid admin-grid-2">
           <div class="admin-panel">
-            <h2 id="form-title">Thêm danh mục</h2>
+            <h2 id="form-title" data-en="Add category">Thêm danh mục</h2>
             <form id="category-form">
               <input type="hidden" id="categoryId" />
-              <label for="name">Tên</label>
+              <label for="name" data-en="Name">Tên</label>
               <input id="name" name="name" required maxlength="120" />
-              <label for="description">Mô tả</label>
+              <label for="description" data-en="Description">Mô tả</label>
               <textarea id="description" name="description" maxlength="500"></textarea>
               <div class="admin-actions" style="margin-top: 16px">
-                <button type="submit" id="save-btn">Lưu</button>
-                <button type="button" id="reset-btn" class="btn-secondary">Hủy sửa</button>
+                <button type="submit" id="save-btn" data-en="Save">Lưu</button>
+                <button type="button" id="reset-btn" class="btn-secondary" data-en="Cancel editing">Hủy sửa</button>
               </div>
             </form>
           </div>
 
           <div class="admin-panel">
-            <h2>Danh sách</h2>
-            <p id="loading" class="muted">Đang tải…</p>
+            <h2 data-en="List">Danh sách</h2>
+            <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
             <table class="admin-table" id="category-table" hidden>
               <thead>
                 <tr>
-                  <th>Tên</th>
-                  <th>Mô tả</th>
-                  <th>TT</th>
+                  <th data-en="Name">Tên</th>
+                  <th data-en="Description">Mô tả</th>
+                  <th data-en="Status">TT</th>
                   <th></th>
                 </tr>
               </thead>
