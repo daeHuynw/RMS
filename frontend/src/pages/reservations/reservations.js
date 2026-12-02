@@ -5,6 +5,7 @@ import { api } from '../../api.js'
 import { requireCustomer } from '../auth/requireCustomer.js'
 import { mountAppNav } from '../../nav.js'
 import { escapeHtml, dateTimeCopy } from '../../utils.js'
+import '../../effects.js'
 
 await mountAppNav()
 
