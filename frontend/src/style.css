@@ -377,3 +377,19 @@ html.nav-locked { overflow: hidden; }
   outline: 2px solid var(--wine);
   outline-offset: 3px;
 }
+
+@media (min-width: 768px) {
+  .app-nav-toggle-box { position: relative; display: block; width: 18px; height: 12px; }
+  .app-nav-toggle-box span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: currentColor;
+    transition: transform var(--t-base), top var(--t-base);
+  }
+  .app-nav-toggle-box span:first-child { top: 0; }
+  .app-nav-toggle-box span:last-child { top: 10px; }
+  .app-nav.is-open .app-nav-toggle-box span:first-child { top: 5px; transform: rotate(45deg); }
+  .app-nav.is-open .app-nav-toggle-box span:last-child { top: 5px; transform: rotate(-45deg); }
+}
