@@ -1,8 +1,11 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy } from '../../status.js'
+import { setCopy, showCopy } from '../../localize.js'
 import { Client } from '@stomp/stompjs'
 import { api, accessToken } from '../../api.js'
 import { requireKitchen } from './requireKitchen.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml, formatTime } from '../../utils.js'
+import { escapeHtml, timeCopy } from '../../utils.js'
 
 await mountAppNav()
 
@@ -17,13 +20,13 @@ const NEXT = {
 
 function showError(message) {
   errorEl.hidden = false
-  errorEl.textContent = message
+  showCopy(errorEl, message)
 }
 
 function render(tickets) {
   gridEl.innerHTML = ''
   if (!tickets.length) {
-    gridEl.innerHTML = '<p class="muted">Không có ticket đang mở.</p>'
+    gridEl.innerHTML = '<p class="muted" data-en="No open kitchen tickets.">Không có ticket đang mở.</p>'
     return
   }
   for (const ticket of tickets) {
@@ -37,12 +40,12 @@ function render(tickets) {
             <div>
               <strong>${escapeHtml(item.name)}</strong> × ${item.quantity}
               ${item.note ? `<p class="muted">${escapeHtml(item.note)}</p>` : ''}
-              <span class="badge">${escapeHtml(item.status)}</span>
+              <span class="badge">${statusCopy(item.status)}</span>
             </div>
             ${
               next
-                ? `<button type="button" data-item="${item.id}" data-next="${next}">→ ${next}</button>`
-                : '<span class="muted">xong</span>'
+                ? `<button type="button" data-item="${item.id}" data-next="${next}">${statusCopy(next)}</button>`
+                : '<span class="muted" data-en="Done">xong</span>'
             }
           </li>
         `
@@ -51,7 +54,7 @@ function render(tickets) {
     card.innerHTML = `
       <header>
         <strong>${escapeHtml(ticket.orderNumber)}</strong>
-        <span class="muted">${escapeHtml(ticket.tableCode || '—')} · ${formatTime(ticket.createdAt)}</span>
+        <span class="muted">${escapeHtml(ticket.tableCode || '—')} · ${timeCopy(ticket.createdAt)}</span>
       </header>
       <ul>${items}</ul>
     `
@@ -65,8 +68,9 @@ async function loadQueue() {
 }
 
 gridEl.addEventListener('click', async (event) => {
-  const itemId = event.target.getAttribute?.('data-item')
-  const next = event.target.getAttribute?.('data-next')
+  const action = event.target.closest?.('button[data-item]')
+  const itemId = action?.dataset.item
+  const next = action?.dataset.next
   if (!itemId || !next) return
   try {
     await api(`/kitchen/order-items/${itemId}/status`, {
@@ -75,7 +79,7 @@ gridEl.addEventListener('click', async (event) => {
     })
     await loadQueue()
   } catch (err) {
-    showError(err.message || 'Cập nhật món thất bại')
+    showError(apiFeedback(err, ["Cập nhật món thất bại", "Could not update the dish"]))
   }
 })
 
@@ -95,16 +99,16 @@ function connectRealtime() {
     },
     reconnectDelay: 3000,
     onConnect: () => {
-      wsStatusEl.textContent = 'Realtime: đã kết nối (/topic/kitchen/orders)'
+      setCopy(wsStatusEl, "Realtime: đã kết nối (/topic/kitchen/orders)", "Live updates connected")
       client.subscribe('/topic/kitchen/orders', () => {
-        void loadQueue().catch((err) => showError(err.message || 'Reload thất bại'))
+        void loadQueue().catch((err) => showError(apiFeedback(err, ["Reload thất bại", "Could not refresh the kitchen queue"])))
       })
     },
     onStompError: () => {
-      wsStatusEl.textContent = 'Realtime lỗi — đang thử lại…'
+      setCopy(wsStatusEl, "Realtime lỗi — đang thử lại…", "Live updates unavailable. Reconnecting…")
     },
     onWebSocketClose: () => {
-      wsStatusEl.textContent = 'Realtime mất kết nối — đang thử lại…'
+      setCopy(wsStatusEl, "Realtime mất kết nối — đang thử lại…", "Live connection lost. Reconnecting…")
     },
   })
   client.activate()
@@ -115,5 +119,5 @@ try {
   await loadQueue()
   connectRealtime()
 } catch (err) {
-  showError(err.message || 'Không tải được hàng đợi bếp')
+  showError(apiFeedback(err, ["Không tải được hàng đợi bếp", "Could not load the kitchen queue"]))
 }
