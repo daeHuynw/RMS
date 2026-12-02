@@ -129,3 +129,20 @@ select {
   font: inherit;
   background: #fff;
 }
+
+.customer-theme :is(.cart-row, .order-card) {
+  border-color: var(--line);
+}
+.customer-theme :is(.btn-add, .btn-order-now) {
+  border-color: var(--wine);
+  color: var(--wine);
+  background: var(--surface);
+}
+.customer-theme :is(.btn-add, .btn-order-now):hover {
+  background: var(--wine);
+  color: var(--cream);
+}
+.customer-theme .cart-qty button { min-height: 38px; }
+@media (max-width: 460px) {
+  .customer-theme .cart-row { flex-wrap: wrap; }
+}

@@ -1,3 +1,4 @@
+import { apiFeedback } from './feedback.js'
 import { getLocale } from './i18n.js'
 import { copy } from './localize.js'
 
@@ -86,7 +87,7 @@ export async function sendIdempotent(scope, body, send) {
 /** Câu báo lỗi cho nút gửi dùng sendIdempotent: lỗi mạng thì nói rõ bấm lại là an toàn. */
 export function sendErrorText(err, fallback) {
   if (err.status == null) {
-    return 'Mất kết nối máy chủ — bấm lại để gửi lại (không tạo trùng).'
+    return ['Mất kết nối. Bấm lại để gửi lại an toàn.', 'Connection lost. Try again without creating a duplicate.']
   }
-  return err.message || fallback
+  return apiFeedback(err, fallback)
 }

@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Giỏ hàng — RMS</title>
+    <title data-en="Cart — RMS">Giỏ hàng — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/orders.css" />
   </head>
-  <body>
+  <body class="customer-theme">
     <main class="page menu-page">
       <section class="card menu-shell qr-shell">
         <header class="menu-header">
           <div>
-            <h1>Giỏ hàng</h1>
-            <p id="cart-sub" class="muted">Chỉnh số lượng rồi đặt món</p>
+            <h1 data-en="Cart">Giỏ hàng</h1>
+            <p id="cart-sub" class="muted" data-en="Adjust quantities and place your order">Chỉnh số lượng rồi đặt món</p>
           </div>
-          <a class="menu-link" href="/menu.html">← Thực đơn</a>
+          <a class="menu-link" href="/menu.html" data-en="Back to menu">← Thực đơn</a>
         </header>
 
         <p id="error" class="error" hidden></p>
@@ -25,11 +25,11 @@
         <div id="cart-items" class="qr-cart"></div>
 
         <div id="checkout" hidden>
-          <label for="customerNote">Ghi chú</label>
+          <label for="customerNote" data-en="Notes">Ghi chú</label>
           <textarea id="customerNote" maxlength="500"></textarea>
-          <label for="discountCode">Mã giảm giá</label>
-          <input id="discountCode" maxlength="40" placeholder="tuỳ chọn" />
-          <button type="button" id="place-order">Đặt món</button>
+          <label for="discountCode" data-en="Discount code">Mã giảm giá</label>
+          <input id="discountCode" maxlength="40" placeholder="tuỳ chọn" data-en-placeholder="optional" />
+          <button type="button" id="place-order" data-en="Place order">Đặt món</button>
           <p id="last-order" class="muted" hidden></p>
         </div>
       </section>
