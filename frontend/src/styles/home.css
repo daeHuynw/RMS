@@ -317,3 +317,9 @@
 .home-page:not(.home-ops-page) .app-nav-cart:hover {
   color: var(--cream);
 }
+
+.home-page:not(.home-ops-page) .app-nav:is(:not(.is-scrolled), .is-open)
+.app-nav-language button[aria-pressed="true"] {
+  color: #3d0a11;
+  background: var(--cream);
+}
