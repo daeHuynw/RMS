@@ -393,3 +393,15 @@ html.nav-locked { overflow: hidden; }
   .app-nav.is-open .app-nav-toggle-box span:first-child { top: 5px; transform: rotate(45deg); }
   .app-nav.is-open .app-nav-toggle-box span:last-child { top: 5px; transform: rotate(-45deg); }
 }
+
+.customer-theme .card {
+  border-color: var(--line);
+  box-shadow: 0 12px 38px rgb(64 20 17 / 0.055);
+}
+
+.customer-theme .admin-header h1,
+.customer-theme .menu-header h1,
+.customer-theme .page > .card > h1 {
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
+}

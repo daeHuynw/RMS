@@ -1,3 +1,5 @@
+import { apiFeedback } from '../../feedback.js'
+import { showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { mountAppNav } from '../../nav.js'
 
@@ -21,7 +23,7 @@ form.addEventListener('submit', async (event) => {
     })
     window.location.href = '/'
   } catch (err) {
-    error.textContent = err.message || 'Đăng ký thất bại'
+    showCopy(error, apiFeedback(err, ["Đăng ký thất bại", "Could not register"]))
     error.hidden = false
   }
 })

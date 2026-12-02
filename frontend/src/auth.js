@@ -1,3 +1,4 @@
+import { showCopy } from './localize.js'
 import { api, accessToken, clearTokens, refreshToken } from './api.js'
 
 // Một trang chỉ gọi /auth/me một lần: nav và requireRoles dùng chung kết quả.
@@ -32,7 +33,10 @@ async function loadMe() {
   }
 }
 
-export const SERVER_UNREACHABLE = 'Không tải được thông tin tài khoản (mất mạng hoặc máy chủ lỗi). Tải lại trang sau ít phút.'
+export const SERVER_UNREACHABLE = [
+  'Không tải được thông tin tài khoản. Vui lòng tải lại trang.',
+  'Could not load your account. Reload the page to try again.',
+]
 
 /** Dòng báo lỗi đầu trang, dùng khi chưa biết người dùng là ai. */
 export function showPageError(message) {
@@ -45,7 +49,7 @@ export function showPageError(message) {
     if (nav) nav.after(el)
     else document.body.prepend(el)
   }
-  el.textContent = message
+  showCopy(el, message)
 }
 
 /** Promise không bao giờ xong: dừng script trang sau khi đã chuyển hướng / báo lỗi, không ném lỗi. */
