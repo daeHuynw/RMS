@@ -16,6 +16,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+[hidden] { display: none !important; }
+
 ::selection {
   background: var(--sand);
   color: var(--ink-2);

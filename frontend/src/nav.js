@@ -1,4 +1,5 @@
 import { getLanguage, setLanguage, onLanguageChange } from './i18n.js'
+import './validation.js'
 import { copy, setCopy, translated } from './localize.js'
 import { SERVER_UNREACHABLE, fetchMe, hasAnyRole, logoutAndRedirect, showPageError } from './auth.js'
 import { cartCount, clearCart, onCartChange } from './cart.js'
@@ -15,14 +16,14 @@ const LINKS = [
   { href: '/staff/orders.html', label: ['Đơn hàng', 'Orders'], roles: ['STAFF', 'ADMIN'] },
   { href: '/staff/reservations.html', label: ['Lịch đặt', 'Reservations'], roles: ['STAFF', 'ADMIN'] },
   { href: '/kitchen/', label: ['Bếp', 'Kitchen'], roles: ['KITCHEN', 'STAFF', 'ADMIN'] },
-  { href: '/admin/dashboard.html', label: ['Dashboard', 'Dashboard'], roles: ['ADMIN'] },
-  { href: '/admin/users.html', label: ['Users', 'Users'], roles: ['ADMIN'] },
+  { href: '/admin/dashboard.html', label: ['Tổng quan', 'Dashboard'], roles: ['ADMIN'] },
+  { href: '/admin/users.html', label: ['Người dùng', 'Users'], roles: ['ADMIN'] },
   { href: '/admin/menu.html', label: ['Món', 'Dishes'], roles: ['ADMIN'] },
   { href: '/admin/categories.html', label: ['Danh mục', 'Categories'], roles: ['ADMIN'] },
   { href: '/admin/tables.html', label: ['Bàn', 'Tables'], roles: ['ADMIN'] },
   { href: '/admin/discounts.html', label: ['Giảm giá', 'Discounts'], roles: ['ADMIN'] },
   { href: '/admin/settings.html', label: ['Cài đặt', 'Settings'], roles: ['ADMIN'] },
-  { href: '/admin/audit.html', label: ['Audit', 'Audit'], roles: ['ADMIN'] },
+  { href: '/admin/audit.html', label: ['Nhật ký', 'Audit'], roles: ['ADMIN'] },
 ]
 
 function normalizePath(pathname) {
