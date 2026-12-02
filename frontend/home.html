@@ -5,23 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title data-en="Home — RMS">Trang chủ — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/styles/dining.css" />
     <link rel="stylesheet" href="/src/styles/home.css" />
   </head>
-  <body class="customer-theme home-page">
+  <body class="customer-theme dining-page home-page">
     <main class="home">
-      <section class="home-hero">
-        <p class="home-eyebrow rise" data-en="Dining &amp; reservations">Ẩm thực &amp; đặt bàn</p>
+      <section class="home-hero" data-nav-tone="light-ink">
         <h1 id="home-title" class="home-title">RMS</h1>
-        <p id="home-sub" class="home-sub muted rise">Xem thực đơn · đăng nhập để đặt bàn rồi gọi món sau check-in</p>
+        <p id="home-sub" class="home-sub">Một bàn ăn, một dịp để gặp nhau</p>
         <div id="home-cta" class="home-cta rise"></div>
+        <a class="home-scrollcue" href="#experience" data-guest-home>
+          <span data-en="Explore">Khám phá</span><span aria-hidden="true">↓</span>
+        </a>
       </section>
-      <section class="home-rooms">
-        <header class="home-rooms-head rise">
+      <section class="home-intro home-chapter" id="experience" data-guest-home>
+        <div class="home-intro-art" aria-hidden="true"></div>
+        <div class="home-intro-copy" data-reveal>
+          <h2 class="home-section-title" data-split data-en="Around the table">Quanh bàn ăn</h2>
+          <p class="rise" data-en="A meal begins with a table and something to share. Browse the menu and choose what you’d like to try.">Một bữa ăn bắt đầu từ một chiếc bàn và món ngon để chia sẻ. Hãy xem thực đơn và chọn món bạn muốn thử.</p>
+          <a class="home-link rise" href="/menu.html" data-en="Discover the menu">Khám phá thực đơn</a>
+        </div>
+      </section>
+      <section class="home-chapter home-menu-chapter" data-guest-home>
+        <div class="home-chapter-copy">
+          <h2 class="home-section-title" data-split data-en="The menu">Thực đơn</h2>
+          <p class="rise" data-en="Browse the dishes and decide what you’d like to try. Order once you’re seated.">Xem các món và chọn món bạn muốn thử. Bạn có thể gọi món khi đã nhận bàn.</p>
+          <a class="home-link rise" href="/menu.html" data-en="View the menu">Xem thực đơn</a>
+        </div>
+        <div class="home-menu-art" aria-hidden="true"></div>
+      </section>
+      <section class="home-chapter home-booking" data-guest-home>
+        <h2 class="home-section-title" data-split data-en="A table for you">Một bàn dành cho bạn</h2>
+        <p class="rise" data-en="Choose a date and time, enter your party size and send a reservation request.">Chọn ngày giờ, nhập số khách và gửi yêu cầu đặt bàn.</p>
+        <a class="home-link rise" href="/reservations.html" data-en="Reserve a table">Đặt bàn</a>
+        <details class="home-details rise">
+          <summary data-en="What happens after I book?">Sau khi đặt bàn thì sao?</summary>
+          <p data-en="You can track your request under My reservations. When you arrive, check in with staff to start ordering.">Bạn có thể theo dõi yêu cầu trong Đặt bàn của tôi. Khi đến, báo nhân viên nhận bàn để bắt đầu gọi món.</p>
+        </details>
+      </section>
+      <section class="home-rooms" data-ops-home hidden>
+        <header class="home-rooms-head">
           <h2 class="home-rooms-title" data-en="Explore RMS">Khám phá RMS</h2>
         </header>
         <div id="home-grid" class="home-grid"></div>
       </section>
     </main>
+    <footer class="home-footer" data-guest-home data-nav-tone="light-ink">
+      <a class="home-footer-brand" href="/home.html" aria-label="RMS">RMS</a>
+      <nav aria-label="Liên kết cuối trang" data-en-label="Footer links">
+        <a href="/menu.html" data-en="Menu">Thực đơn</a>
+        <a href="/reservations.html" data-en="Reserve a table">Đặt bàn</a>
+        <a id="home-account" href="/" data-en="Sign in">Đăng nhập</a>
+      </nav>
+    </footer>
     <button type="button" class="to-top" aria-label="Lên đầu trang" data-en-label="Back to top">↑</button>
     <script type="module" src="/src/pages/home.js"></script>
   </body>
