@@ -1,3 +1,5 @@
+import { apiFeedback } from '../../feedback.js'
+import { setCopy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
@@ -13,16 +15,15 @@ const updatedAt = document.querySelector('#updatedAt')
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 async function load() {
   const s = await api('/admin/settings')
   form.taxRate.value = s.taxRate
   form.reservationDurationMinutes.value = s.reservationDurationMinutes
-  updatedAt.textContent = s.updatedAt
-    ? `Cập nhật lần cuối: ${formatDateTime(s.updatedAt)}`
-    : ''
+  setCopy(updatedAt, s.updatedAt ? `Cập nhật lần cuối: ${formatDateTime(s.updatedAt, 'vi-VN')}` : '',
+    s.updatedAt ? `Last updated: ${formatDateTime(s.updatedAt, 'en-US')}` : '')
 }
 
 form.addEventListener('submit', async (event) => {
@@ -35,10 +36,10 @@ form.addEventListener('submit', async (event) => {
         reservationDurationMinutes: Number(form.reservationDurationMinutes.value),
       }),
     })
-    flash('Đã lưu cài đặt', false)
+    flash(["Đã lưu cài đặt", "Settings saved"], false)
     await load()
   } catch (err) {
-    flash(err.message || 'Lưu thất bại', true)
+    flash(apiFeedback(err, ["Lưu thất bại", "Could not save your changes"]), true)
   }
 })
 
