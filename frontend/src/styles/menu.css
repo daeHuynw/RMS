@@ -134,6 +134,63 @@
   color: var(--wine);
 }
 
+.dining-menu-page .menu-page {
+  min-height: calc(100svh - var(--dining-header-height));
+  box-sizing: border-box;
+  overflow: clip;
+  background: var(--dining-ivory);
+}
+
+.dining-menu-page .menu-shell {
+  width: min(100%, 68rem);
+  margin: 0 auto;
+  padding: clamp(3.5rem, 8vw, 8rem) var(--dining-gutter);
+  box-sizing: border-box;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.dining-menu-page .menu-header h1 {
+  font-size: clamp(3rem, 8vw, 6rem);
+  line-height: 1.08;
+}
+
+.dining-menu-page .menu-filters {
+  gap: .25rem clamp(1rem, 4vw, 2.5rem);
+  margin-top: 2.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.dining-menu-page .menu-filters .chip {
+  position: relative;
+  min-height: 44px;
+  padding: .55rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 clamp(1.25rem, 2.5vw, 1.65rem)/1.15 var(--font-display);
+}
+
+.dining-menu-page .chip::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--wine);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+
+.dining-menu-page .chip:is([aria-pressed="true"], :hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+
+.dining-menu-page .menu-list { margin-top: .75rem; }
+.dining-menu-page .menu-item { background: transparent; }
+
 @media (max-width: 460px) {
   .customer-theme .menu-item {
     display: grid;

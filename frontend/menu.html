@@ -5,15 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title data-en="Menu — RMS">Thực đơn — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/styles/dining.css" />
     <link rel="stylesheet" href="/src/styles/menu.css" />
     <link rel="stylesheet" href="/src/styles/orders.css" />
   </head>
-  <body class="customer-theme">
+  <body class="customer-theme dining-page dining-menu-page">
     <main class="page menu-page">
       <section class="card menu-shell qr-shell">
         <header class="menu-header">
           <div>
-            <h1 data-en="Menu">Thực đơn</h1>
+            <h1 data-split data-en="Menu">Thực đơn</h1>
             <p id="menu-sub" class="muted" data-en="Available dishes">Món đang bán</p>
           </div>
           <a id="goto-cart" class="menu-link" href="/cart.html" hidden data-en="View cart">Xem giỏ →</a>
@@ -24,7 +25,7 @@
         <p id="menu-loading" class="muted" data-en="Loading…">Đang tải…</p>
         <p id="order-hint" class="muted" hidden></p>
 
-        <div id="menu-filters" class="menu-filters" hidden></div>
+        <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories" hidden></div>
         <div id="menu-list" class="menu-list" hidden></div>
       </section>
     </main>
