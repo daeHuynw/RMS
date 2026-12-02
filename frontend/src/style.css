@@ -1,5 +1,5 @@
 @import "./tokens.css";
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap");
 @import "./effects.css";
 
 html {
@@ -359,4 +359,21 @@ html.nav-locked { overflow: hidden; }
 .app-nav-language button[aria-pressed="true"] {
   color: var(--paper);
   background: var(--wine);
+}
+
+.customer-theme {
+  --paper: var(--cream);
+  --surface: #fffdf9;
+  --line: #e5d9cb;
+  --font-display: "Cormorant Garamond", Georgia, serif;
+}
+
+.customer-theme :is(.card, .menu-item, .res-card, .order-card) {
+  background: var(--surface);
+}
+
+.customer-theme :is(input, select, textarea):focus-visible,
+.customer-theme a:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 3px;
 }
