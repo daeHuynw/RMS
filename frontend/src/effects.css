@@ -1,7 +1,7 @@
 .word { display: inline-block; white-space: nowrap; }
-[data-split] .char { display: inline-block; opacity: 0; }
+[data-split].reveal-pending .char { display: inline-block; opacity: 0; }
 [data-split].is-in .char {
-  animation: char-in 1s ease-out both;
+  animation: char-in .72s ease-out both;
   animation-delay: calc(var(--i) * 40ms);
 }
 @keyframes char-in {
@@ -15,12 +15,15 @@
   to { transform: scale(1); opacity: 1; }
 }
 .rise {
+  opacity: 1;
+}
+.rise.reveal-pending {
   opacity: 0;
   transform: translateY(24px);
   transition: opacity var(--t-slow) ease-in-out, transform var(--t-slow) ease-in-out;
   transition-delay: calc(var(--d, 0) * 120ms);
 }
-.rise.is-in { opacity: 1; transform: none; }
+.rise.reveal-pending:is(.is-in, :focus, :focus-within) { opacity: 1; transform: none; }
 .btn-swap {
   position: relative;
   display: inline-block;
@@ -89,7 +92,8 @@
 }
 .to-top.active { opacity: 1; visibility: visible; }
 @media (prefers-reduced-motion: reduce) {
-  [data-split] .char, .rise, .hero-zoom {
+  [data-split] .char, .rise, .hero-zoom, .app-nav-toggle-box span,
+  .btn-swap, .btn-swap::before, .btn-swap > span {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
