@@ -2,6 +2,7 @@ import { getLanguage, setLanguage, onLanguageChange } from './i18n.js'
 import { copy, setCopy, translated } from './localize.js'
 import { SERVER_UNREACHABLE, fetchMe, hasAnyRole, logoutAndRedirect, showPageError } from './auth.js'
 import { cartCount, clearCart, onCartChange } from './cart.js'
+import { statusCopy } from './status.js'
 import { escapeHtml } from './utils.js'
 
 const LINKS = [
@@ -35,7 +36,7 @@ function isActive(href, pathname) {
   const path = normalizePath(pathname)
   const target = normalizePath(href)
   if (target === '/home.html') {
-    return path === '/home.html' || path === '/'
+    return path === '/home.html'
   }
   if (target === '/kitchen/') {
     return path.startsWith('/kitchen')
@@ -70,7 +71,7 @@ function render(me, failed) {
   const logoutBtn = '<button type="button" class="app-nav-logout" id="app-nav-logout" data-en="Sign out">Đăng xuất</button>'
   let authBit
   if (me) {
-    authBit = `<span class="app-nav-user">${escapeHtml(me.fullName)} · ${escapeHtml(me.roles.join(', '))}</span>
+    authBit = `<span class="app-nav-user">${escapeHtml(me.fullName)} · ${me.roles.map(statusCopy).join(', ')}</span>
        ${cartBit}
        ${logoutBtn}`
   } else if (failed) {

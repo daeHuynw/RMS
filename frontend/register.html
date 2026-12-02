@@ -3,28 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Đăng ký — RMS</title>
+    <title data-en="Register — RMS">Đăng ký — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
+  <body class="customer-theme">
     <main class="page">
       <form id="register-form" class="card">
-        <h1>Đăng ký</h1>
-        <p class="muted">Tạo tài khoản khách</p>
+        <h1 data-en="Register">Đăng ký</h1>
+        <p class="muted" data-en="Create a guest account">Tạo tài khoản khách</p>
         <p id="error" class="error" hidden></p>
-        <label for="fullName">Họ tên</label>
+        <label for="fullName" data-en="Full name">Họ tên</label>
         <input id="fullName" name="fullName" required maxlength="150" />
         <label for="email">Email</label>
         <input id="email" name="email" type="email" required maxlength="190" />
-        <label for="phone">Số điện thoại</label>
+        <label for="phone" data-en="Phone number">Số điện thoại</label>
         <input id="phone" name="phone" maxlength="20" />
-        <label for="password">Mật khẩu</label>
+        <label for="password" data-en="Password">Mật khẩu</label>
         <input id="password" name="password" type="password" required minlength="8" />
-        <button type="submit">Tạo tài khoản</button>
+        <button type="submit" data-en="Create account">Tạo tài khoản</button>
         <p class="muted" style="margin-top:16px">
-          Đã có tài khoản? <a href="/">Đăng nhập</a>
-          · <a href="/home.html">Trang chủ</a>
-          · <a href="/menu.html">Thực đơn</a>
+          <span data-en="Already have an account?">Đã có tài khoản?</span> <a href="/" data-en="Sign in">Đăng nhập</a>
+          · <a href="/home.html" data-en="Home">Trang chủ</a>
+          · <a href="/menu.html" data-en="Menu">Thực đơn</a>
         </p>
       </form>
     </main>

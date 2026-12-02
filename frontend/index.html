@@ -3,24 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Đăng nhập — RMS</title>
+    <title data-en="Sign in — RMS">Đăng nhập — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
+  <body class="customer-theme">
     <main class="page">
       <form id="login-form" class="card">
-        <h1>Đăng nhập</h1>
+        <h1 data-en="Sign in">Đăng nhập</h1>
         <p class="muted">Restaurant Management System</p>
         <p id="error" class="error" hidden></p>
         <label for="email">Email</label>
         <input id="email" name="email" type="email" value="an@example.com" required />
-        <label for="password">Mật khẩu</label>
+        <label for="password" data-en="Password">Mật khẩu</label>
         <input id="password" name="password" type="password" required />
-        <button type="submit">Đăng nhập</button>
+        <button type="submit" data-en="Sign in">Đăng nhập</button>
         <p class="muted" style="margin-top: 16px">
-          Chưa có tài khoản? <a href="/register.html">Đăng ký</a>
-          · <a href="/home.html">Trang chủ</a>
-          · <a href="/menu.html">Thực đơn</a>
+          <span data-en="Need an account?">Chưa có tài khoản?</span> <a href="/register.html" data-en="Register">Đăng ký</a>
+          · <a href="/home.html" data-en="Home">Trang chủ</a>
+          · <a href="/menu.html" data-en="Menu">Thực đơn</a>
         </p>
       </form>
     </main>
