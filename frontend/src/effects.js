@@ -1,14 +1,26 @@
+import { onLanguageChange } from './i18n.js'
+
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
 export function splitText(el) {
-  if (!el || motion.matches || el.querySelector('.char')) return
-  const text = el.textContent.trim()
+  if (!el) return
+  const text = el.textContent
+  if (motion.matches) {
+    if (el.querySelector('.char')) el.textContent = text
+    el.removeAttribute('aria-label')
+    return
+  }
+  if (el.querySelector('.char') || !text.trim()) return
   el.setAttribute('aria-label', text)
   el.setAttribute('data-split', '')
   el.textContent = ''
   const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(document.documentElement.lang) : null
   let i = 0
-  text.split(/\s+/).forEach((word, w, all) => {
+  for (const word of text.match(/\s+|\S+/gu)) {
+    if (/^\s/u.test(word)) {
+      el.appendChild(document.createTextNode(word))
+      continue
+    }
     const wrap = document.createElement('span')
     wrap.className = 'word'
     wrap.setAttribute('aria-hidden', 'true')
@@ -21,8 +33,7 @@ export function splitText(el) {
       wrap.appendChild(s)
     }
     el.appendChild(wrap)
-    if (w < all.length - 1) el.appendChild(document.createTextNode(' '))
-  })
+  }
 }
 
 const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries) => {
@@ -35,7 +46,8 @@ const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver
 }, { threshold: 0.12 }) : null
 
 export function reveal(root = document) {
-  root.querySelectorAll('[data-split], .rise').forEach((el) => {
+  root.querySelectorAll('[data-split]').forEach(splitText)
+  root.querySelectorAll('[data-split], .rise, [data-reveal]').forEach((el) => {
     if (el.classList.contains('is-in')) return
     if (motion.matches || !io) {
       el.classList.add('is-in')
@@ -55,6 +67,9 @@ export function initToTop() {
   toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: motion.matches ? 'auto' : 'smooth' }))
 }
 
-document.querySelectorAll('[data-split]').forEach(splitText)
 reveal()
 initToTop()
+onLanguageChange(() => {
+  document.querySelectorAll('[data-split].is-in').forEach((heading) => heading.classList.add('reveal-complete'))
+  queueMicrotask(() => reveal())
+})
