@@ -3,27 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Đơn của tôi — RMS</title>
+    <title data-en="My orders — RMS">Đơn của tôi — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
     <link rel="stylesheet" href="/src/styles/orders.css" />
   </head>
-  <body>
+  <body class="customer-theme">
     <main class="page admin-page">
       <section class="card admin-shell">
         <header class="admin-header">
           <div>
-            <h1>Đơn của tôi</h1>
-            <p class="muted">Các đơn bạn đã gọi khi ngồi tại bàn đã đặt</p>
+            <h1 data-en="My orders">Đơn của tôi</h1>
+            <p class="muted" data-en="Orders placed during your visits">Các đơn bạn đã gọi khi ngồi tại bàn đã đặt</p>
           </div>
           <nav class="admin-nav">
-            <a href="/reservations.html">Đặt bàn</a>
-            <a href="/menu.html">Thực đơn</a>
-            <a href="/">Trang chủ</a>
+            <a href="/reservations.html" data-en="Reserve a table">Đặt bàn</a>
+            <a href="/menu.html" data-en="Menu">Thực đơn</a>
+            <a href="/" data-en="Home">Trang chủ</a>
           </nav>
         </header>
         <p id="error" class="error" hidden></p>
-        <p id="loading" class="muted">Đang tải…</p>
+        <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
         <div id="order-list"></div>
       </section>
     </main>
