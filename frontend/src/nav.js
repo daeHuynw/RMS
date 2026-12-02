@@ -1,25 +1,27 @@
+import { getLanguage, setLanguage, onLanguageChange } from './i18n.js'
+import { copy, setCopy, translated } from './localize.js'
 import { SERVER_UNREACHABLE, fetchMe, hasAnyRole, logoutAndRedirect, showPageError } from './auth.js'
 import { cartCount, clearCart, onCartChange } from './cart.js'
 import { escapeHtml } from './utils.js'
 
 const LINKS = [
-  { href: '/home.html', label: 'Trang chủ', roles: null },
-  { href: '/menu.html', label: 'Thực đơn', roles: null },
-  { href: '/reservations.html', label: 'Đặt bàn', roles: ['CUSTOMER', 'ADMIN'] },
-  { href: '/my-orders.html', label: 'Đơn của tôi', roles: ['CUSTOMER', 'ADMIN'] },
-  { href: '/profile.html', label: 'Hồ sơ', roles: ['CUSTOMER', 'STAFF', 'KITCHEN', 'ADMIN'] },
-  { href: '/staff/tables.html', label: 'Sơ đồ bàn', roles: ['STAFF', 'ADMIN'] },
-  { href: '/staff/orders.html', label: 'Đơn hàng', roles: ['STAFF', 'ADMIN'] },
-  { href: '/staff/reservations.html', label: 'Lịch đặt', roles: ['STAFF', 'ADMIN'] },
-  { href: '/kitchen/', label: 'Bếp', roles: ['KITCHEN', 'STAFF', 'ADMIN'] },
-  { href: '/admin/dashboard.html', label: 'Dashboard', roles: ['ADMIN'] },
-  { href: '/admin/users.html', label: 'Users', roles: ['ADMIN'] },
-  { href: '/admin/menu.html', label: 'Món', roles: ['ADMIN'] },
-  { href: '/admin/categories.html', label: 'Danh mục', roles: ['ADMIN'] },
-  { href: '/admin/tables.html', label: 'Bàn', roles: ['ADMIN'] },
-  { href: '/admin/discounts.html', label: 'Giảm giá', roles: ['ADMIN'] },
-  { href: '/admin/settings.html', label: 'Cài đặt', roles: ['ADMIN'] },
-  { href: '/admin/audit.html', label: 'Audit', roles: ['ADMIN'] },
+  { href: '/home.html', label: ['Trang chủ', 'Home'], roles: null },
+  { href: '/menu.html', label: ['Thực đơn', 'Menu'], roles: null },
+  { href: '/reservations.html', label: ['Đặt bàn', 'Reserve a table'], roles: ['CUSTOMER', 'ADMIN'] },
+  { href: '/my-orders.html', label: ['Đơn của tôi', 'My orders'], roles: ['CUSTOMER', 'ADMIN'] },
+  { href: '/profile.html', label: ['Hồ sơ', 'Profile'], roles: ['CUSTOMER', 'STAFF', 'KITCHEN', 'ADMIN'] },
+  { href: '/staff/tables.html', label: ['Sơ đồ bàn', 'Floor plan'], roles: ['STAFF', 'ADMIN'] },
+  { href: '/staff/orders.html', label: ['Đơn hàng', 'Orders'], roles: ['STAFF', 'ADMIN'] },
+  { href: '/staff/reservations.html', label: ['Lịch đặt', 'Reservations'], roles: ['STAFF', 'ADMIN'] },
+  { href: '/kitchen/', label: ['Bếp', 'Kitchen'], roles: ['KITCHEN', 'STAFF', 'ADMIN'] },
+  { href: '/admin/dashboard.html', label: ['Dashboard', 'Dashboard'], roles: ['ADMIN'] },
+  { href: '/admin/users.html', label: ['Users', 'Users'], roles: ['ADMIN'] },
+  { href: '/admin/menu.html', label: ['Món', 'Dishes'], roles: ['ADMIN'] },
+  { href: '/admin/categories.html', label: ['Danh mục', 'Categories'], roles: ['ADMIN'] },
+  { href: '/admin/tables.html', label: ['Bàn', 'Tables'], roles: ['ADMIN'] },
+  { href: '/admin/discounts.html', label: ['Giảm giá', 'Discounts'], roles: ['ADMIN'] },
+  { href: '/admin/settings.html', label: ['Cài đặt', 'Settings'], roles: ['ADMIN'] },
+  { href: '/admin/audit.html', label: ['Audit', 'Audit'], roles: ['ADMIN'] },
 ]
 
 function normalizePath(pathname) {
@@ -57,31 +59,34 @@ function render(me, failed) {
   const links = visibleLinks(me)
     .map((link, i) => {
       const active = isActive(link.href, path) ? ' is-active' : ''
-      return `<a class="app-nav-link${active}" style="--n:${i}" href="${link.href}">${link.label}</a>`
+      return `<a class="app-nav-link${active}" style="--n:${i}" href="${link.href}" ${active ? 'aria-current="page"' : ''}>${copy(...link.label)}</a>`
     })
     .join('')
 
-  const count = cartCount()
   const cartBit = me && hasAnyRole(me, CART_ROLES)
-    ? `<a class="app-nav-cart" id="app-nav-cart" href="/cart.html">Giỏ${count ? ` (${count})` : ''}</a>`
+    ? `<a class="app-nav-cart" id="app-nav-cart" href="/cart.html"></a>`
     : ''
 
-  const logoutBtn = '<button type="button" class="app-nav-logout" id="app-nav-logout">Đăng xuất</button>'
+  const logoutBtn = '<button type="button" class="app-nav-logout" id="app-nav-logout" data-en="Sign out">Đăng xuất</button>'
   let authBit
   if (me) {
     authBit = `<span class="app-nav-user">${escapeHtml(me.fullName)} · ${escapeHtml(me.roles.join(', '))}</span>
        ${cartBit}
        ${logoutBtn}`
   } else if (failed) {
-    authBit = `<span class="app-nav-user">Mất kết nối</span>${logoutBtn}`
+    authBit = `<span class="app-nav-user" data-en="Connection lost">Mất kết nối</span>${logoutBtn}`
   } else {
-    authBit = `<a class="app-nav-link" href="/">Đăng nhập</a>
-       <a class="app-nav-link" href="/register.html">Đăng ký</a>`
+    authBit = `<a class="app-nav-link" href="/" data-en="Sign in">Đăng nhập</a>
+       <a class="app-nav-link" href="/register.html" data-en="Register">Đăng ký</a>`
   }
 
   return `
     <div class="app-nav-inner">
       <a class="app-nav-brand" href="/home.html">RMS</a>
+      <div class="app-nav-language" role="group" aria-label="Ngôn ngữ" data-en-label="Language">
+        <button type="button" lang="vi" data-language="vi">VI</button>
+        <button type="button" lang="en" data-language="en">EN</button>
+      </div>
       <button type="button" class="app-nav-toggle" aria-expanded="false" aria-controls="app-nav-panel" aria-label="Mở menu điều hướng">
         <span class="app-nav-toggle-box" aria-hidden="true"><span></span><span></span></span>
       </button>
@@ -126,9 +131,14 @@ export async function mountAppNav() {
 
   const cartLink = el.querySelector('#app-nav-cart')
   if (cartLink) {
+    const updateCart = (n) => {
+      const count = n ? ` (${n})` : ''
+      setCopy(cartLink, `Giỏ${count}`, `Cart${count}`)
+    }
+    updateCart(cartCount())
     onCartChange((items) => {
       const n = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
-      cartLink.textContent = n ? `Giỏ (${n})` : 'Giỏ'
+      updateCart(n)
     })
   }
 
@@ -138,10 +148,29 @@ export async function mountAppNav() {
 
   const toggle = el.querySelector('.app-nav-toggle')
   const panel = el.querySelector('#app-nav-panel')
+  const updateToggleLabel = () => {
+    const label = el.classList.contains('is-open')
+      ? translated('Đóng menu điều hướng', 'Close navigation')
+      : translated('Mở menu điều hướng', 'Open navigation')
+    toggle.setAttribute('aria-label', label)
+  }
+  const languageButtons = el.querySelectorAll('[data-language]')
+  const updateLanguageControls = () => {
+    languageButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.language === getLanguage()))
+    })
+    updateToggleLabel()
+  }
+  languageButtons.forEach((button) => {
+    button.addEventListener('click', () => setLanguage(button.dataset.language))
+  })
+  onLanguageChange(updateLanguageControls)
+  updateLanguageControls()
+
   const setOpen = (open) => {
     el.classList.toggle('is-open', open)
     toggle.setAttribute('aria-expanded', String(open))
-    toggle.setAttribute('aria-label', open ? 'Đóng menu điều hướng' : 'Mở menu điều hướng')
+    updateToggleLabel()
     document.documentElement.classList.toggle('nav-locked', open)
     if (open) {
       const first = panel.querySelector('a, button')

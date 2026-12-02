@@ -339,3 +339,24 @@ html.nav-locked { overflow: hidden; }
   .app-nav.is-open .app-nav-link { animation: none; }
   .app-nav-toggle-box span { transition: none; }
 }
+.app-nav-language {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+}
+
+.app-nav-language button {
+  width: auto;
+  min-width: 34px;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px;
+  color: var(--ink);
+  background: transparent;
+}
+
+.app-nav-language button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--wine);
+}
