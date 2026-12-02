@@ -1,5 +1,8 @@
 import { mountAppNav } from '../nav.js'
 import { hasAnyRole } from '../auth.js'
+import { onLanguageChange } from '../i18n.js'
+import { translated } from '../localize.js'
+import { statusText } from '../status.js'
 import { escapeHtml } from '../utils.js'
 import { splitText, reveal } from '../effects.js'
 
@@ -9,18 +12,18 @@ const gridEl = document.querySelector('#home-grid')
 const ctaEl = document.querySelector('#home-cta')
 
 const CARDS = [
-  { href: '/menu.html', title: 'Thực đơn', desc: 'Xem món · gọi món sau check-in', roles: null },
-  { href: '/reservations.html', title: 'Đặt bàn', desc: 'Đăng nhập → đặt → chờ check-in', roles: ['CUSTOMER', 'ADMIN'] },
-  { href: '/my-orders.html', title: 'Đơn của tôi', desc: 'Theo dõi đơn gắn tài khoản', roles: ['CUSTOMER', 'ADMIN'] },
-  { href: '/staff/tables.html', title: 'Sơ đồ bàn', desc: 'Mở/đóng phiên · trạng thái', roles: ['STAFF', 'ADMIN'] },
-  { href: '/staff/orders.html', title: 'Đơn & thanh toán', desc: 'Tạo đơn · thu tiền · hóa đơn', roles: ['STAFF', 'ADMIN'] },
-  { href: '/staff/reservations.html', title: 'Lịch đặt bàn', desc: 'Xác nhận · check-in', roles: ['STAFF', 'ADMIN'] },
-  { href: '/kitchen/', title: 'Màn hình bếp', desc: 'Ticket realtime STOMP', roles: ['KITCHEN', 'STAFF', 'ADMIN'] },
-  { href: '/admin/dashboard.html', title: 'Admin dashboard', desc: 'Báo cáo · users · settings', roles: ['ADMIN'] },
-  { href: '/profile.html', title: 'Hồ sơ', desc: 'Đổi thông tin / mật khẩu', roles: ['CUSTOMER', 'STAFF', 'KITCHEN', 'ADMIN'] },
-  { href: '/', title: 'Đăng nhập', desc: 'Vào hệ thống bằng email', roles: 'guest-only' },
-  { href: '/register.html', title: 'Đăng ký', desc: 'Tạo tài khoản CUSTOMER', roles: 'guest-only' },
-]
+  ['/menu.html', 'Thực đơn', 'Menu', null],
+  ['/reservations.html', 'Đặt bàn', 'Reserve a table', ['CUSTOMER', 'ADMIN']],
+  ['/my-orders.html', 'Đơn của tôi', 'My orders', ['CUSTOMER', 'ADMIN']],
+  ['/staff/tables.html', 'Sơ đồ bàn', 'Floor plan', ['STAFF', 'ADMIN']],
+  ['/staff/orders.html', 'Đơn và thanh toán', 'Orders and payments', ['STAFF', 'ADMIN']],
+  ['/staff/reservations.html', 'Lịch đặt bàn', 'Reservations', ['STAFF', 'ADMIN']],
+  ['/kitchen/', 'Màn hình bếp', 'Kitchen display', ['KITCHEN', 'STAFF', 'ADMIN']],
+  ['/admin/dashboard.html', 'Quản trị', 'Administration', ['ADMIN']],
+  ['/profile.html', 'Hồ sơ', 'Profile', ['CUSTOMER', 'STAFF', 'KITCHEN', 'ADMIN']],
+  ['/', 'Đăng nhập', 'Sign in', 'guest-only'],
+  ['/register.html', 'Đăng ký', 'Register', 'guest-only'],
+].map(([href, vi, en, roles]) => ({ href, labels: [vi, en], roles }))
 
 function visibleCards(me) {
   return CARDS.filter((card) => {
@@ -38,31 +41,34 @@ const ghostBtn = (href, label) =>
 const me = await mountAppNav()
 const isOps = me != null && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
 
-if (me) {
-  titleEl.textContent = `Xin chào, ${me.fullName}`
-  subEl.textContent = `Vai trò: ${me.roles.join(', ')}`
-} else {
-  titleEl.textContent = 'Mỗi món ăn là một tác phẩm'
-  subEl.textContent = 'Xem thực đơn · đăng nhập để đặt bàn · gọi món sau khi được check-in tại bàn'
+document.body.classList.toggle('home-ops-page', isOps)
+document.querySelector('.home').classList.toggle('home-ops', isOps)
+
+function renderHome() {
+  titleEl.textContent = isOps ? translated(`Xin chào, ${me.fullName}`, `Welcome, ${me.fullName}`) : 'RMS'
+  subEl.textContent = isOps
+    ? me.roles.map(statusText).join(' · ')
+    : translated('Xem thực đơn, chọn bàn và gọi món khi đến nhà hàng.', 'Explore the menu, reserve a table and order when you arrive.')
+
+  if (isOps) {
+    ctaEl.innerHTML = ghostBtn('/staff/tables.html', translated('Vào ca làm', 'Open workspace'))
+      + ghostBtn('/menu.html', translated('Thực đơn', 'Menu'))
+  } else {
+    const booking = '/reservations.html'
+    ctaEl.innerHTML = swapBtn(booking, translated('Đặt bàn', 'Reserve a table'))
+      + ghostBtn('/menu.html', translated('Xem thực đơn', 'Explore the menu'))
+  }
+
+  gridEl.innerHTML = visibleCards(me)
+    .map((card, i) => `
+      <a class="home-card${isOps ? '' : ' rise'}" style="--d:${i % 6}" href="${card.href}">
+        <strong>${escapeHtml(translated(...card.labels))}</strong>
+      </a>
+    `)
+    .join('')
+  if (!isOps) splitText(titleEl)
+  reveal()
 }
 
-if (isOps) {
-  document.querySelector('.home').classList.add('home-ops')
-  ctaEl.innerHTML = ghostBtn('/staff/tables.html', 'Vào ca làm') + ghostBtn('/menu.html', 'Thực đơn')
-} else if (me) {
-  ctaEl.innerHTML = swapBtn('/reservations.html', 'Đặt bàn') + ghostBtn('/my-orders.html', 'Đơn của tôi')
-} else {
-  ctaEl.innerHTML = swapBtn('/menu.html', 'Xem thực đơn') + ghostBtn('/', 'Đăng nhập')
-}
-
-gridEl.innerHTML = visibleCards(me)
-  .map((card, i) => `
-    <a class="home-card${isOps ? '' : ' rise'}" style="--d:${i % 6}" href="${card.href}">
-      <strong>${escapeHtml(card.title)}</strong>
-      <span class="muted">${escapeHtml(card.desc)}</span>
-    </a>
-  `)
-  .join('')
-
-if (!isOps) splitText(titleEl)
-reveal()
+renderHome()
+onLanguageChange(renderHome)

@@ -118,3 +118,91 @@
 @media (prefers-reduced-motion: reduce) {
   .home-scrollcue { animation: none; }
 }
+.home-page:not(.home-ops-page) .home {
+  max-width: none;
+  padding: 0;
+}
+
+.home-page:not(.home-ops-page) .home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 78svh;
+  box-sizing: border-box;
+  justify-content: center;
+  padding: clamp(6rem, 13vw, 11rem) max(var(--container-gutter), calc((100vw - 66rem) / 2));
+  background: linear-gradient(145deg, #32090e, var(--wine) 65%, #6d1923);
+  color: var(--cream);
+}
+
+.home-page:not(.home-ops-page) .home-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: clamp(-13rem, -5vw, -1rem);
+  bottom: -62%;
+  width: clamp(27rem, 63vw, 60rem);
+  aspect-ratio: 1;
+  border: 1px solid rgb(214 195 163 / .27);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px rgb(214 195 163 / .06), 0 0 0 58px rgb(214 195 163 / .05);
+  pointer-events: none;
+}
+
+.home-page:not(.home-ops-page) .home-title {
+  color: var(--cream);
+  font-size: clamp(5.3rem, 17vw, 13rem);
+  letter-spacing: .06em;
+  line-height: .8;
+}
+
+.home-page:not(.home-ops-page) .home-eyebrow,
+.home-page:not(.home-ops-page) .home-sub {
+  color: #f0dfca;
+}
+
+.home-page:not(.home-ops-page) .home-cta .btn-swap {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: #400d14;
+}
+
+.home-page:not(.home-ops-page) .home-cta .btn-swap:is(:hover, :focus-visible) {
+  background: #400d14;
+  color: var(--cream);
+}
+
+.home-page:not(.home-ops-page) .home-cta .btn-ghost {
+  border-color: var(--sand);
+  color: var(--cream);
+}
+
+.home-page:not(.home-ops-page) .home-cta a:focus-visible {
+  outline-color: var(--cream);
+}
+
+.home-page:not(.home-ops-page) .home-rooms {
+  max-width: 66rem;
+  margin-inline: auto;
+  padding-inline: var(--container-gutter);
+}
+
+.home-card strong {
+  font-size: var(--font-size-lg);
+}
+
+@media (max-width: 767px) {
+  .home-page:not(.home-ops-page) .home-cta {
+    align-self: stretch;
+  }
+
+  .home-page:not(.home-ops-page) .home-cta a {
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  .home-page:not(.home-ops-page) .home-hero::after {
+    right: -15rem;
+    bottom: -45%;
+  }
+}
