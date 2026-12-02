@@ -1,10 +1,10 @@
 import { mountAppNav } from '../nav.js'
 import { hasAnyRole } from '../auth.js'
 import { onLanguageChange } from '../i18n.js'
-import { translated } from '../localize.js'
+import { setCopy, translated } from '../localize.js'
 import { statusText } from '../status.js'
 import { escapeHtml } from '../utils.js'
-import { splitText, reveal } from '../effects.js'
+import { reveal } from '../effects.js'
 
 const titleEl = document.querySelector('#home-title')
 const subEl = document.querySelector('#home-sub')
@@ -43,12 +43,25 @@ const isOps = me != null && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !ha
 
 document.body.classList.toggle('home-ops-page', isOps)
 document.querySelector('.home').classList.toggle('home-ops', isOps)
+document.querySelectorAll('[data-guest-home]').forEach((section) => { section.hidden = isOps })
+document.querySelector('[data-ops-home]').hidden = !isOps
+if (isOps) document.querySelector('.home-hero').removeAttribute('data-nav-tone')
+
+const account = document.querySelector('#home-account')
+if (me && !isOps) {
+  account.href = '/profile.html'
+  setCopy(account, 'Hồ sơ', 'Profile')
+}
+if (!isOps) {
+  titleEl.setAttribute('data-split', '')
+  subEl.classList.add('rise')
+}
 
 function renderHome() {
-  titleEl.textContent = isOps ? translated(`Xin chào, ${me.fullName}`, `Welcome, ${me.fullName}`) : 'RMS'
+  if (isOps) titleEl.textContent = translated(`Xin chào, ${me.fullName}`, `Welcome, ${me.fullName}`)
   subEl.textContent = isOps
     ? me.roles.map(statusText).join(' · ')
-    : translated('Xem thực đơn, chọn bàn và gọi món khi đến nhà hàng.', 'Explore the menu, reserve a table and order when you arrive.')
+    : translated('Một bàn ăn, một dịp để gặp nhau', 'A table to bring us together')
 
   if (isOps) {
     const workspace = hasAnyRole(me, ['STAFF', 'ADMIN']) ? '/staff/tables.html' : '/kitchen/'
@@ -60,14 +73,13 @@ function renderHome() {
       + ghostBtn('/menu.html', translated('Xem thực đơn', 'Explore the menu'))
   }
 
-  gridEl.innerHTML = visibleCards(me)
-    .map((card, i) => `
-      <a class="home-card${isOps ? '' : ' rise'}" style="--d:${i % 6}" href="${card.href}">
+  if (isOps) gridEl.innerHTML = visibleCards(me)
+    .map((card) => `
+      <a class="home-card" href="${card.href}">
         <strong>${escapeHtml(translated(...card.labels))}</strong>
       </a>
     `)
     .join('')
-  if (!isOps) splitText(titleEl)
   reveal()
 }
 
