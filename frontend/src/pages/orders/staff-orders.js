@@ -1,7 +1,9 @@
+import { statusCopy, statusNames } from '../../status.js'
+import { copy, setCopy, showCopy } from '../../localize.js'
 import { api, apiBlob } from '../../api.js'
 import { requireStaff } from '../staff/requireStaff.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml, money, formatDateTime, sendErrorText, sendIdempotent } from '../../utils.js'
+import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy, dateTimeCopy } from '../../utils.js'
 
 await mountAppNav()
 
@@ -17,10 +19,7 @@ const addRowBtn = document.querySelector('#add-item-row')
 /** Món đang bán, nạp một lần từ /menu cho các ô chọn món. */
 let menuItems = []
 
-const PAY_METHODS = {
-  CASH: 'Tiền mặt',
-  BANK_TRANSFER: 'Chuyển khoản',
-}
+const PAY_METHODS = ['CASH', 'BANK_TRANSFER']
 
 // Staff chỉ bấm hai bước: xác nhận đơn và mang ra. IN_PROGRESS / READY do bếp quyết định
 // (bếp bắt đầu món đầu tiên → IN_PROGRESS, mọi món xong → READY); backend từ chối nếu gửi tay.
@@ -30,14 +29,14 @@ const NEXT = {
 }
 
 const WAITING_FOR_KITCHEN = {
-  CONFIRMED: 'Đã gửi bếp — chờ bếp bắt đầu',
-  IN_PROGRESS: 'Bếp đang làm — đơn tự sang READY khi mọi món xong',
+  CONFIRMED: ['Đã gửi bếp — chờ bếp bắt đầu', 'Sent to kitchen. Awaiting preparation.'],
+  IN_PROGRESS: ['Bếp đang chế biến. Đơn sẵn sàng khi mọi món xong.', 'The order will be ready when the kitchen finishes all dishes.'],
 }
 
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 async function loadSessionsAndMenu() {
@@ -47,12 +46,12 @@ async function loadSessionsAndMenu() {
   ])
   sessionSelect.innerHTML = ''
   if (!sessions.length) {
-    sessionSelect.innerHTML = '<option value="">Không có phiên OPEN</option>'
+    sessionSelect.innerHTML = '<option value="" data-en="No open table sessions">Không có phiên OPEN</option>'
   } else {
     for (const s of sessions) {
       const opt = document.createElement('option')
       opt.value = s.id
-      opt.textContent = `${s.tableCode} · session #${s.id}`
+      setCopy(opt, `${s.tableCode} · phiên #${s.id}`, `${s.tableCode} · session #${s.id}`)
       sessionSelect.append(opt)
     }
   }
@@ -65,12 +64,12 @@ function addItemRow() {
   const row = document.createElement('div')
   row.className = 'item-row'
   const options = menuItems
-    .map((item) => `<option value="${item.id}">${escapeHtml(item.name)} · ${money(item.price)}</option>`)
+    .map((item) => `<option value="${item.id}" data-en="${escapeHtml(item.name)} · ${money(item.price, 'en-US')}">${escapeHtml(item.name)} · ${money(item.price, 'vi-VN')}</option>`)
     .join('')
   row.innerHTML = `
-    <select data-item-select required aria-label="Món">${options}</select>
-    <input data-item-qty type="number" min="1" max="99" value="1" required aria-label="Số lượng" />
-    <button type="button" class="btn-secondary" data-remove-row>Xoá</button>
+    <select data-item-select required aria-label="Món" data-en-label="Dish">${options}</select>
+    <input data-item-qty type="number" min="1" max="99" value="1" required aria-label="Số lượng" data-en-label="Quantity" />
+    <button type="button" class="btn-secondary" data-remove-row data-en="Remove">Xoá</button>
   `
   itemRowsEl.append(row)
 }
@@ -102,14 +101,17 @@ itemRowsEl.addEventListener('click', (event) => {
 })
 
 function payBox(order) {
-  const options = Object.entries(PAY_METHODS)
-    .map(([value, label]) => `<option value="${value}">${label}</option>`)
+  const options = PAY_METHODS
+    .map((value) => {
+      const [vi, en] = statusNames(value)
+      return `<option value="${value}" data-en="${en}">${vi}</option>`
+    })
     .join('')
   return `
     <span class="pay-box">
-      <select data-pay-method="${order.id}" aria-label="Cách thu">${options}</select>
-      <input data-pay-ref="${order.id}" maxlength="120" placeholder="Mã giao dịch (tuỳ chọn)" hidden />
-      <button type="button" data-pay="${order.id}" data-amount="${order.totalAmount}">Thu ${money(order.totalAmount)}</button>
+      <select data-pay-method="${order.id}" aria-label="Cách thu" data-en-label="Payment method">${options}</select>
+      <input data-pay-ref="${order.id}" maxlength="120" placeholder="Mã giao dịch (tuỳ chọn)" data-en-placeholder="Transaction reference (optional)" hidden />
+      <button type="button" data-pay="${order.id}" data-amount="${order.totalAmount}">${copy('Thu', 'Collect')} ${moneyCopy(order.totalAmount)}</button>
     </span>
   `
 }
@@ -119,7 +121,7 @@ async function loadOrders() {
   listEl.innerHTML = ''
   loadingEl.hidden = true
   if (!rows.length) {
-    listEl.innerHTML = '<p class="muted">Chưa có đơn.</p>'
+    listEl.innerHTML = '<p class="muted" data-en="No orders yet.">Chưa có đơn.</p>'
     return
   }
   for (const order of rows) {
@@ -135,16 +137,16 @@ async function loadOrders() {
     card.innerHTML = `
       <div class="order-card-head">
         <strong>${escapeHtml(order.orderNumber)}</strong>
-        <span class="badge">${escapeHtml(order.status)}</span>
+        <span class="badge">${statusCopy(order.status)}</span>
       </div>
-      <p class="muted">${escapeHtml(order.tableCode || '—')} · ${formatDateTime(order.createdAt)} · ${money(order.totalAmount)}</p>
+      <p class="muted">${escapeHtml(order.tableCode || '—')} · ${dateTimeCopy(order.createdAt)} · ${moneyCopy(order.totalAmount)}</p>
       <ul class="order-lines">${lines}</ul>
       <div class="admin-actions">
-        ${next ? `<button type="button" data-status="${order.id}" data-next="${next}">→ ${next}</button>` : ''}
-        ${WAITING_FOR_KITCHEN[order.status] ? `<span class="muted">${WAITING_FOR_KITCHEN[order.status]}</span>` : ''}
+        ${next ? `<button type="button" data-status="${order.id}" data-next="${next}">${statusCopy(next)}</button>` : ''}
+        ${WAITING_FOR_KITCHEN[order.status] ? `<span class="muted">${copy(...WAITING_FOR_KITCHEN[order.status])}</span>` : ''}
         ${canPay ? payBox(order) : ''}
-        ${canInvoice ? `<button type="button" class="btn-secondary" data-invoice="${order.id}">Hóa đơn PDF</button>` : ''}
-        ${canCancel ? `<button type="button" class="btn-danger" data-cancel="${order.id}">Hủy</button>` : ''}
+        ${canInvoice ? `<button type="button" class="btn-secondary" data-invoice="${order.id}" data-en="Invoice PDF">Hóa đơn PDF</button>` : ''}
+        ${canCancel ? `<button type="button" class="btn-danger" data-cancel="${order.id}" data-en="Cancel">Hủy</button>` : ''}
       </div>
     `
     listEl.append(card)
@@ -155,7 +157,7 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault()
   const items = collectItems()
   if (!items.length) {
-    flash('Chọn ít nhất một món', true)
+    flash(["Chọn ít nhất một món", "Select at least one dish"], true)
     return
   }
   const submitBtn = form.querySelector('button[type="submit"]')
@@ -170,13 +172,14 @@ form.addEventListener('submit', async (event) => {
     const order = await sendIdempotent('staff-create', body, (key) =>
       api('/staff/orders', { method: 'POST', headers: { 'Idempotency-Key': key }, body }),
     )
-    flash(`Đã tạo ${order.orderNumber} · ${money(order.totalAmount)}`, false)
+    flash([`Đã tạo ${order.orderNumber} · ${money(order.totalAmount, 'vi-VN')}`,
+      `Created ${order.orderNumber} · ${money(order.totalAmount, 'en-US')}`], false)
     resetItemRows()
     form.customerNote.value = ''
     form.discountCode.value = ''
     await loadOrders()
   } catch (err) {
-    flash(sendErrorText(err, 'Tạo đơn thất bại'), true)
+    flash(sendErrorText(err, ["Tạo đơn thất bại", "Could not create the order"]), true)
   } finally {
     submitBtn.disabled = false
   }
@@ -191,19 +194,22 @@ listEl.addEventListener('change', (event) => {
 })
 
 listEl.addEventListener('click', async (event) => {
-  const statusId = event.target.getAttribute?.('data-status')
-  const next = event.target.getAttribute?.('data-next')
-  const cancelId = event.target.getAttribute?.('data-cancel')
-  const payId = event.target.getAttribute?.('data-pay')
-  const amount = event.target.getAttribute?.('data-amount')
-  const invoiceOrderId = event.target.getAttribute?.('data-invoice')
+  const action = event.target.closest?.('button')
+  if (!action) return
+  const statusId = action.getAttribute('data-status')
+  const next = action.getAttribute('data-next')
+  const cancelId = action.getAttribute('data-cancel')
+  const payId = action.getAttribute('data-pay')
+  const amount = action.getAttribute('data-amount')
+  const invoiceOrderId = action.getAttribute('data-invoice')
   try {
     if (statusId && next) {
       await api(`/staff/orders/${statusId}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status: next }),
       })
-      flash(`Đã chuyển → ${next}`, false)
+      const [vi, en] = statusNames(next)
+      flash([`Đã chuyển sang ${vi}`, `Changed to ${en}`], false)
       await loadOrders()
       return
     }
@@ -212,7 +218,7 @@ listEl.addEventListener('click', async (event) => {
         method: 'POST',
         body: JSON.stringify({ reason: 'Cancelled by staff' }),
       })
-      flash('Đã hủy đơn', false)
+      flash(["Đã hủy đơn", "Order cancelled"], false)
       await loadOrders()
       return
     }
@@ -222,7 +228,7 @@ listEl.addEventListener('click', async (event) => {
         ? listEl.querySelector(`[data-pay-ref="${payId}"]`).value.trim() || null
         : null
       const body = JSON.stringify({ amount: Number(amount), method, reference })
-      event.target.disabled = true
+      action.disabled = true
       try {
         const payment = await sendIdempotent(`pay:${payId}`, body, (key) =>
           api(`/staff/orders/${payId}/payments`, {
@@ -231,10 +237,12 @@ listEl.addEventListener('click', async (event) => {
             body,
           }),
         )
-        flash(`Đã thu ${money(payment.amount)} (${PAY_METHODS[method]}) · HĐ ${payment.invoiceNumber}`, false)
+        const [vi, en] = statusNames(method)
+        flash([`Đã thu ${money(payment.amount, 'vi-VN')} (${vi}) · HĐ ${payment.invoiceNumber}`,
+          `Collected ${money(payment.amount, 'en-US')} (${en}) · Invoice ${payment.invoiceNumber}`], false)
         await loadOrders()
       } finally {
-        event.target.disabled = false
+        action.disabled = false
       }
       return
     }
@@ -247,10 +255,10 @@ listEl.addEventListener('click', async (event) => {
       a.download = `${invoice.invoiceNumber}.pdf`
       a.click()
       URL.revokeObjectURL(url)
-      flash(`Đã tải ${invoice.invoiceNumber}.pdf`, false)
+      flash([`Đã tải ${invoice.invoiceNumber}.pdf`, `Downloaded ${invoice.invoiceNumber}.pdf`], false)
     }
   } catch (err) {
-    flash(sendErrorText(err, 'Thao tác thất bại'), true)
+    flash(sendErrorText(err, ["Thao tác thất bại", "Could not complete the action"]), true)
   }
 })
 
