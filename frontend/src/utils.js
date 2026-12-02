@@ -1,3 +1,6 @@
+import { getLocale } from './i18n.js'
+import { copy } from './localize.js'
+
 // Hàm dùng chung cho mọi trang (REVIEW C5): trước đây mỗi trang chép một bản riêng,
 // một số bản quên escape dấu nháy.
 
@@ -11,24 +14,32 @@ export function escapeHtml(text) {
     .replaceAll("'", '&#39;')
 }
 
-const VND = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: 'VND',
-  maximumFractionDigits: 0,
-})
+const currencies = new Map(['vi-VN', 'en-US'].map((locale) => [locale,
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }),
+]))
 
-export function money(value) {
-  return VND.format(Number(value || 0))
+export function money(value, locale = getLocale()) {
+  return currencies.get(locale).format(Number(value || 0))
 }
 
-/** Ngày + giờ theo máy người xem; rỗng nếu không có giá trị. */
-export function formatDateTime(iso) {
-  return iso ? new Date(iso).toLocaleString('vi-VN') : ''
+export function formatDateTime(iso, locale = getLocale()) {
+  return iso ? new Date(iso).toLocaleString(locale) : ''
 }
 
-/** Chỉ giờ (màn bếp). */
-export function formatTime(iso) {
-  return iso ? new Date(iso).toLocaleTimeString('vi-VN') : ''
+export function formatTime(iso, locale = getLocale()) {
+  return iso ? new Date(iso).toLocaleTimeString(locale) : ''
+}
+
+export function moneyCopy(value) {
+  return copy(money(value, 'vi-VN'), money(value, 'en-US'))
+}
+
+export function dateTimeCopy(value) {
+  return copy(formatDateTime(value, 'vi-VN'), formatDateTime(value, 'en-US'))
+}
+
+export function timeCopy(value) {
+  return copy(formatTime(value, 'vi-VN'), formatTime(value, 'en-US'))
 }
 
 // crypto.randomUUID chỉ có trong "secure context" (https hoặc localhost);
