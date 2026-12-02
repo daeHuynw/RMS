@@ -1,7 +1,10 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy } from '../../status.js'
+import { copy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireStaff } from '../staff/requireStaff.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml, formatDateTime } from '../../utils.js'
+import { escapeHtml, dateTimeCopy } from '../../utils.js'
 
 await mountAppNav()
 
@@ -14,26 +17,26 @@ const bodyEl = document.querySelector('#res-body')
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function actionsFor(status, id) {
-  const btn = (label, path, method = 'POST') =>
-    `<button type="button" data-path="${path}" data-method="${method}">${label}</button>`
+  const btn = (label, en, path, method = 'POST') =>
+    `<button type="button" data-path="${path}" data-method="${method}" data-en="${en}">${label}</button>`
   if (status === 'PENDING') {
     return `
-      ${btn('Xác nhận', `/staff/reservations/${id}/confirm`, 'PATCH')}
-      ${btn('Từ chối', `/staff/reservations/${id}/reject`, 'PATCH')}
+      ${btn('Xác nhận', 'Confirm', `/staff/reservations/${id}/confirm`, 'PATCH')}
+      ${btn('Từ chối', 'Decline', `/staff/reservations/${id}/reject`, 'PATCH')}
     `
   }
   if (status === 'CONFIRMED') {
     return `
-      ${btn('Check-in', `/staff/reservations/${id}/check-in`)}
-      ${btn('No-show', `/staff/reservations/${id}/no-show`)}
+      ${btn('Nhận bàn', 'Check in', `/staff/reservations/${id}/check-in`)}
+      ${btn('Không đến', 'No show', `/staff/reservations/${id}/no-show`)}
     `
   }
   if (status === 'CHECKED_IN') {
-    return btn('Hoàn tất', `/staff/reservations/${id}/complete`)
+    return btn('Hoàn tất', 'Complete', `/staff/reservations/${id}/complete`)
   }
   return ''
 }
@@ -47,10 +50,10 @@ async function load() {
       <td>${escapeHtml(r.tableCode)}</td>
       <td>
         ${escapeHtml(r.guestName || '')}<br />
-        <span class="muted">${escapeHtml(r.guestPhone || '')} · ${r.guestCount} khách</span>
+        <span class="muted">${escapeHtml(r.guestPhone || '')} · ${r.guestCount} ${copy('khách', 'guests')}</span>
       </td>
-      <td class="muted">${formatDateTime(r.start)}<br />→ ${formatDateTime(r.end)}</td>
-      <td><span class="badge">${escapeHtml(r.status)}</span></td>
+      <td class="muted">${dateTimeCopy(r.start)}<br />→ ${dateTimeCopy(r.end)}</td>
+      <td><span class="badge">${statusCopy(r.status)}</span></td>
       <td><div class="admin-actions">${actionsFor(r.status, r.id)}</div></td>
     `
     bodyEl.append(tr)
@@ -65,10 +68,10 @@ bodyEl.addEventListener('click', async (event) => {
   if (!path) return
   try {
     await api(path, { method, body: method === 'GET' ? undefined : '{}' })
-    flash('Đã cập nhật', false)
+    flash(["Đã cập nhật", "Changes saved"], false)
     await load()
   } catch (err) {
-    flash(err.message || 'Thao tác thất bại', true)
+    flash(apiFeedback(err, ["Thao tác thất bại", "Could not complete the action"]), true)
   }
 })
 
