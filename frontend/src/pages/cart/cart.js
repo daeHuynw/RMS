@@ -2,7 +2,7 @@ import { statusNames } from '../../status.js'
 import { copy, setCopy, showCopy } from '../../localize.js'
 import { api, accessToken } from '../../api.js'
 import { CART_ROLES, mountAppNav } from '../../nav.js'
-import { clearCart, getCart, removeFromCart, setCartQty } from '../../cart.js'
+import { getCart, removeFromCart, removeOrderedItems, setCartQty } from '../../cart.js'
 import { requireRoles } from '../../auth.js'
 import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../../utils.js'
 
@@ -97,7 +97,7 @@ placeBtn.addEventListener('click', async () => {
     const order = await sendIdempotent('cart', body, (key) =>
       api('/orders', { method: 'POST', headers: { 'Idempotency-Key': key }, body }),
     )
-    clearCart()
+    removeOrderedItems(items)
     render()
     flash([`Đã đặt ${order.orderNumber}`, `Placed ${order.orderNumber}`], false)
     lastOrderEl.hidden = false

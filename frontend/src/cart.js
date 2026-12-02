@@ -63,6 +63,14 @@ export function removeFromCart(id) {
   write(read().filter((i) => i.id !== id))
 }
 
+export function removeOrderedItems(orderedItems) {
+  const ordered = new Map(orderedItems.map(({ id, quantity }) => [id, quantity]))
+  const remaining = read()
+    .map((item) => ({ ...item, quantity: item.quantity - (ordered.get(item.id) ?? 0) }))
+    .filter((item) => item.quantity > 0)
+  write(remaining)
+}
+
 export function clearCart() {
   write([])
 }
