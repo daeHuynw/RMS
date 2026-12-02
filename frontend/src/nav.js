@@ -5,6 +5,7 @@ import { SERVER_UNREACHABLE, fetchMe, hasAnyRole, logoutAndRedirect, showPageErr
 import { cartCount, clearCart, onCartChange } from './cart.js'
 import { statusCopy } from './status.js'
 import { escapeHtml } from './utils.js'
+import { initDiningTransitions } from './dining-transition.js'
 
 const LINKS = [
   { href: '/home.html', label: ['Trang chủ', 'Home'], roles: null },
@@ -103,18 +104,6 @@ function render(me, failed, dining) {
 }
 
 export async function mountAppNav() {
-  const supportsDining = document.body.classList.contains('dining-page')
-  let dining = supportsDining
-  if (supportsDining) {
-    for (const event of ['pageswap', 'pagereveal']) {
-      addEventListener(event, ({ viewTransition }) => {
-        if (!viewTransition) return
-        // A navigation can leave the group of pages that opt in to transitions.
-        void viewTransition.ready.catch(() => {})
-        if (!dining) viewTransition.skipTransition()
-      })
-    }
-  }
   let el = document.querySelector('#app-nav')
   if (!el) {
     el = document.createElement('nav')
@@ -133,9 +122,10 @@ export async function mountAppNav() {
     failed = true
   }
   const operations = me && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
-  dining = supportsDining && !operations
+  const dining = document.body.classList.contains('dining-page') && !operations
   el.classList.toggle('app-nav-dining', dining)
   el.innerHTML = render(me, failed, dining)
+  if (dining) initDiningTransitions()
   if (failed) {
     showPageError(SERVER_UNREACHABLE)
   }

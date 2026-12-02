@@ -66,7 +66,10 @@ try {
   assert(await visitorToggle.evaluate((node) => node === document.activeElement))
 
   await visitorToggle.click()
-  await visitor.locator('#app-nav-panel a[href="/menu.html"]').click()
+  await Promise.all([
+    visitor.locator('.dining-curtain-out').waitFor({ state: 'attached' }),
+    visitor.locator('#app-nav-panel a[href="/menu.html"]').click(),
+  ])
   await visitor.waitForURL('**/menu.html')
   const filters = visitor.locator('#menu-filters button')
   await filters.nth(2).waitFor()
