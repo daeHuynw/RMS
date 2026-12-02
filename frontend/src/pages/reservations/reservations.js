@@ -1,7 +1,10 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy } from '../../status.js'
+import { copy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireCustomer } from '../auth/requireCustomer.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml, formatDateTime } from '../../utils.js'
+import { escapeHtml, dateTimeCopy } from '../../utils.js'
 
 await mountAppNav()
 
@@ -17,7 +20,7 @@ let me = null
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function toIso(localValue) {
@@ -30,7 +33,7 @@ async function loadMine() {
   loadingEl.hidden = true
   mineList.innerHTML = ''
   if (!rows.length) {
-    mineList.innerHTML = '<p class="muted">Chưa có đặt bàn.</p>'
+    mineList.innerHTML = '<p class="muted" data-en="No reservations yet.">Chưa có đặt bàn.</p>'
     return
   }
   for (const r of rows) {
@@ -40,12 +43,12 @@ async function loadMine() {
     const canOrder = r.status === 'CHECKED_IN'
     card.innerHTML = `
       <strong>${escapeHtml(r.tableCode)}</strong>
-      <span class="badge">${escapeHtml(r.status)}</span>
-      <p class="muted">${formatDateTime(r.start)} → ${formatDateTime(r.end)} · ${r.guestCount} khách</p>
+      <span class="badge">${statusCopy(r.status)}</span>
+      <p class="muted">${dateTimeCopy(r.start)} → ${dateTimeCopy(r.end)} · ${r.guestCount} ${copy('khách', 'guests')}</p>
       ${r.specialRequest ? `<p class="muted">${escapeHtml(r.specialRequest)}</p>` : ''}
       <div class="admin-actions">
-        ${canOrder ? `<a class="menu-link" href="/menu.html">Gọi món</a>` : ''}
-        ${canCancel ? `<button type="button" class="btn-danger" data-cancel="${r.id}">Hủy</button>` : ''}
+        ${canOrder ? `<a class="menu-link" href="/menu.html" data-en="Order food">Gọi món</a>` : ''}
+        ${canCancel ? `<button type="button" class="btn-danger" data-cancel="${r.id}" data-en="Cancel">Hủy</button>` : ''}
       </div>
     `
     mineList.append(card)
@@ -63,7 +66,7 @@ searchForm.addEventListener('submit', async (event) => {
     availabilityEl.hidden = false
     availabilityEl.innerHTML = ''
     if (!tables.length) {
-      availabilityEl.innerHTML = '<p class="muted">Không còn bàn phù hợp.</p>'
+      availabilityEl.innerHTML = '<p class="muted" data-en="No matching tables are available.">Không còn bàn phù hợp.</p>'
       return
     }
     for (const t of tables) {
@@ -72,9 +75,9 @@ searchForm.addEventListener('submit', async (event) => {
       row.innerHTML = `
         <div>
           <strong>${escapeHtml(t.tableCode)}</strong>
-          <span class="muted"> · ${t.capacity} ghế · ${escapeHtml(t.area || '')}</span>
+          <span class="muted"> · ${t.capacity} ${copy('ghế', 'seats')} · ${escapeHtml(t.area || '')}</span>
         </div>
-        <button type="button" data-book="${t.tableId}">Đặt</button>
+        <button type="button" data-book="${t.tableId}" data-en="Reserve">Đặt</button>
       `
       availabilityEl.append(row)
     }
@@ -83,7 +86,7 @@ searchForm.addEventListener('submit', async (event) => {
     availabilityEl.dataset.guestCount = String(guestCount)
     availabilityEl.dataset.note = searchForm.specialRequest.value.trim()
   } catch (err) {
-    flash(err.message || 'Không tìm được bàn', true)
+    flash(apiFeedback(err, ["Không tìm được bàn", "Could not find available tables"]), true)
   }
 })
 
@@ -101,10 +104,10 @@ availabilityEl.addEventListener('click', async (event) => {
         specialRequest: availabilityEl.dataset.note || null,
       }),
     })
-    flash('Đã gửi yêu cầu đặt bàn (PENDING)', false)
+    flash(["Đã gửi yêu cầu đặt bàn (PENDING)", "Reservation requested. Awaiting confirmation."], false)
     await loadMine()
   } catch (err) {
-    flash(err.message || 'Đặt bàn thất bại', true)
+    flash(apiFeedback(err, ["Đặt bàn thất bại", "Could not reserve the table"]), true)
   }
 })
 
@@ -113,12 +116,17 @@ mineList.addEventListener('click', async (event) => {
   if (!id) return
   try {
     await api(`/reservations/${id}/cancel`, { method: 'POST', body: '{}' })
-    flash('Đã hủy đặt bàn', false)
+    flash(["Đã hủy đặt bàn", "Reservation cancelled"], false)
     await loadMine()
   } catch (err) {
-    flash(err.message || 'Hủy thất bại', true)
+    flash(apiFeedback(err, ["Hủy thất bại", "Could not cancel the reservation"]), true)
   }
 })
 
-me = await requireCustomer()
-await loadMine()
+me = await requireCustomer({ loginRedirect: '/?next=reservations' })
+try {
+  await loadMine()
+} catch (err) {
+  loadingEl.hidden = true
+  flash(apiFeedback(err, ['Không tải được danh sách đặt bàn.', 'Could not load your reservations.']), true)
+}
