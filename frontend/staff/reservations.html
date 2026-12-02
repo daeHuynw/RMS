@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Staff · Đặt bàn — RMS</title>
+    <title data-en="Staff · Reservations — RMS">Staff · Đặt bàn — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
     <link rel="stylesheet" href="/src/styles/staff.css" />
@@ -13,24 +13,24 @@
       <section class="card staff-shell">
         <header class="staff-header">
           <div>
-            <h1>Quản lý đặt bàn</h1>
-            <p class="muted">Xác nhận · từ chối · check-in · hoàn tất</p>
+            <h1 data-en="Manage reservations">Quản lý đặt bàn</h1>
+            <p class="muted" data-en="Confirm, decline, check in or complete a reservation">Xác nhận · từ chối · check-in · hoàn tất</p>
           </div>
           <nav class="admin-nav">
-            <a href="/staff/tables.html">Sơ đồ bàn</a>
-            <a href="/">Trang chủ</a>
+            <a href="/staff/tables.html" data-en="Floor plan">Sơ đồ bàn</a>
+            <a href="/" data-en="Home">Trang chủ</a>
           </nav>
         </header>
         <p id="error" class="error" hidden></p>
         <p id="ok" class="ok" hidden></p>
-        <p id="loading" class="muted">Đang tải…</p>
+        <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
         <table class="admin-table" id="res-table" hidden>
           <thead>
             <tr>
-              <th>Bàn</th>
-              <th>Khách</th>
-              <th>Thời gian</th>
-              <th>TT</th>
+              <th data-en="Table">Bàn</th>
+              <th data-en="Guest">Khách</th>
+              <th data-en="Time">Thời gian</th>
+              <th data-en="Status">TT</th>
               <th></th>
             </tr>
           </thead>
