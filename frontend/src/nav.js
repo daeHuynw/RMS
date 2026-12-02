@@ -56,9 +56,11 @@ function visibleLinks(me) {
 
 export const CART_ROLES = ['CUSTOMER', 'ADMIN']
 
-function render(me, failed) {
+function render(me, failed, dining) {
   const path = window.location.pathname
-  const links = visibleLinks(me)
+  const navigation = visibleLinks(me)
+  if (dining && !me && !failed) navigation.push(LINKS[2])
+  const links = navigation
     .map((link, i) => {
       const active = isActive(link.href, path) ? ' is-active' : ''
       return `<a class="app-nav-link${active}" style="--n:${i}" href="${link.href}" ${active ? 'aria-current="page"' : ''}>${copy(...link.label)}</a>`
@@ -101,6 +103,18 @@ function render(me, failed) {
 }
 
 export async function mountAppNav() {
+  const supportsDining = document.body.classList.contains('dining-page')
+  let dining = supportsDining
+  if (supportsDining) {
+    for (const event of ['pageswap', 'pagereveal']) {
+      addEventListener(event, ({ viewTransition }) => {
+        if (!viewTransition) return
+        // A navigation can leave the group of pages that opt in to transitions.
+        void viewTransition.ready.catch(() => {})
+        if (!dining) viewTransition.skipTransition()
+      })
+    }
+  }
   let el = document.querySelector('#app-nav')
   if (!el) {
     el = document.createElement('nav')
@@ -118,7 +132,10 @@ export async function mountAppNav() {
   } catch {
     failed = true
   }
-  el.innerHTML = render(me, failed)
+  const operations = me && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
+  dining = supportsDining && !operations
+  el.classList.toggle('app-nav-dining', dining)
+  el.innerHTML = render(me, failed, dining)
   if (failed) {
     showPageError(SERVER_UNREACHABLE)
   }
@@ -169,21 +186,31 @@ export async function mountAppNav() {
   onLanguageChange(updateLanguageControls)
   updateLanguageControls()
 
-  const isLanding = () => document.body.matches('.home-page:not(.home-ops-page)')
+  const setPanelAccess = (open) => {
+    panel.inert = dining && !open
+  }
+  setPanelAccess(false)
   const setOpen = (open) => {
     el.classList.toggle('is-open', open)
     toggle.setAttribute('aria-expanded', String(open))
     updateToggleLabel()
     document.documentElement.classList.toggle('nav-locked', open)
-    document.querySelectorAll('main, .to-top').forEach((node) => { node.inert = open })
-    if (open) {
+    setPanelAccess(open)
+    document.querySelectorAll('main, .to-top, .home-footer').forEach((node) => { node.inert = open })
+    if (open && !dining) {
       const first = panel.querySelector('a, button')
       if (first) first.focus()
     }
   }
   toggle.addEventListener('click', () => setOpen(!el.classList.contains('is-open')))
+  addEventListener('pageshow', (event) => {
+    if (event.persisted && el.classList.contains('is-open')) {
+      setOpen(false)
+      toggle.focus()
+    }
+  })
   panel.addEventListener('click', (e) => {
-    if (e.target.closest('a')) setOpen(false)
+    if (!dining && e.target.closest('a')) setOpen(false)
   })
   addEventListener('keydown', (e) => {
     if (!el.classList.contains('is-open')) return
@@ -202,7 +229,7 @@ export async function mountAppNav() {
     }
   })
   addEventListener('resize', () => {
-    if (!isLanding() && innerWidth >= 768 && el.classList.contains('is-open')) setOpen(false)
+    if (!dining && innerWidth >= 768 && el.classList.contains('is-open')) setOpen(false)
   })
   document.addEventListener('click', (e) => {
     if (el.classList.contains('is-open') && !el.contains(e.target)) {
@@ -210,7 +237,15 @@ export async function mountAppNav() {
       toggle.focus()
     }
   })
-  const onScroll = () => el.classList.toggle('is-scrolled', scrollY > 8)
+  const toneSections = dining ? [...document.querySelectorAll('[data-nav-tone]')] : []
+  const onScroll = () => {
+    el.classList.toggle('is-scrolled', scrollY > 8)
+    const headerMiddle = el.offsetHeight / 2
+    el.classList.toggle('light-ink', toneSections.some((section) => {
+      const { top, bottom } = section.getBoundingClientRect()
+      return top <= headerMiddle && bottom > headerMiddle
+    }))
+  }
   addEventListener('scroll', onScroll, { passive: true })
   onScroll()
 
