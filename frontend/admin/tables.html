@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin · Bàn / QR — RMS</title>
+    <title data-en="Admin · Tables / QR — RMS">Admin · Bàn / QR — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
   </head>
@@ -12,13 +12,13 @@
       <section class="card admin-shell">
         <header class="admin-header">
           <div>
-            <h1>Bàn &amp; QR</h1>
-            <p class="muted">CRUD bàn · lấy / xoay mã QR</p>
+            <h1 data-en="Tables &amp; QR">Bàn &amp; QR</h1>
+            <p class="muted" data-en="Manage tables and QR codes">CRUD bàn · lấy / xoay mã QR</p>
           </div>
           <nav class="admin-nav">
-            <a href="/staff/tables.html">Staff sơ đồ</a>
-            <a href="/admin/menu.html">Món</a>
-            <a href="/">Trang chủ</a>
+            <a href="/staff/tables.html" data-en="Staff floor plan">Staff sơ đồ</a>
+            <a href="/admin/menu.html" data-en="Dish">Món</a>
+            <a href="/" data-en="Home">Trang chủ</a>
           </nav>
         </header>
 
@@ -27,41 +27,41 @@
 
         <div class="admin-grid admin-grid-2">
           <div class="admin-panel">
-            <h2 id="form-title">Thêm bàn</h2>
+            <h2 id="form-title" data-en="Add table">Thêm bàn</h2>
             <form id="table-form">
               <input type="hidden" id="tableId" />
-              <label for="tableCode">Mã bàn</label>
+              <label for="tableCode" data-en="Table code">Mã bàn</label>
               <input id="tableCode" required maxlength="30" />
-              <label for="capacity">Sức chứa</label>
+              <label for="capacity" data-en="Capacity">Sức chứa</label>
               <input id="capacity" type="number" min="1" max="100" required value="4" />
-              <label for="area">Khu vực</label>
+              <label for="area" data-en="Area">Khu vực</label>
               <input id="area" maxlength="60" />
               <div class="admin-actions" style="margin-top: 16px">
-                <button type="submit">Lưu</button>
-                <button type="button" id="reset-btn" class="btn-secondary">Hủy sửa</button>
+                <button type="submit" data-en="Save">Lưu</button>
+                <button type="button" id="reset-btn" class="btn-secondary" data-en="Cancel editing">Hủy sửa</button>
               </div>
             </form>
             <div id="qr-box" hidden style="margin-top: 20px">
-              <h2 style="font-size: 1.05rem; margin: 0">QR bàn đang chọn</h2>
+              <h2 style="font-size: 1.05rem; margin: 0" data-en="QR code for the selected table">QR bàn đang chọn</h2>
               <p id="qr-token" class="muted" style="word-break: break-all"></p>
-              <p><a id="qr-link" href="#" target="_blank" rel="noopener">Mở trang gọi món QR</a></p>
+              <p><a id="qr-link" href="#" target="_blank" rel="noopener" data-en="Open the QR landing page">Mở trang gọi món QR</a></p>
               <div class="admin-actions">
-                <button type="button" id="rotate-btn">Xoay QR mới</button>
+                <button type="button" id="rotate-btn" data-en="Rotate QR code">Xoay QR mới</button>
                 <button type="button" id="copy-btn" class="btn-secondary">Copy link</button>
               </div>
             </div>
           </div>
 
           <div class="admin-panel">
-            <h2>Danh sách bàn</h2>
-            <p id="loading" class="muted">Đang tải…</p>
+            <h2 data-en="Table list">Danh sách bàn</h2>
+            <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
             <table class="admin-table" id="table-table" hidden>
               <thead>
                 <tr>
-                  <th>Mã</th>
-                  <th>Chỗ</th>
-                  <th>Khu</th>
-                  <th>TT</th>
+                  <th data-en="Code">Mã</th>
+                  <th data-en="Seats">Chỗ</th>
+                  <th data-en="Area">Khu</th>
+                  <th data-en="Status">TT</th>
                   <th>QR</th>
                   <th></th>
                 </tr>

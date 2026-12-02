@@ -1,3 +1,6 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy } from '../../status.js'
+import { copy, setCopy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
@@ -25,7 +28,7 @@ let selectedId = null
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function resetForm() {
@@ -33,7 +36,7 @@ function resetForm() {
   form.tableCode.value = ''
   form.capacity.value = 4
   form.area.value = ''
-  formTitle.textContent = 'Thêm bàn'
+  setCopy(formTitle, "Thêm bàn", "Add table")
   selectedId = null
   qrBox.hidden = true
 }
@@ -46,11 +49,11 @@ function render() {
       <td>${escapeHtml(table.tableCode)}</td>
       <td>${table.capacity}</td>
       <td>${escapeHtml(table.area || '')}</td>
-      <td><span class="badge">${escapeHtml(table.status)}</span></td>
-      <td>${table.hasQr ? 'Có' : '—'}</td>
+      <td><span class="badge">${statusCopy(table.status)}</span></td>
+      <td>${table.hasQr ? copy('Có', 'Yes') : '—'}</td>
       <td>
         <div class="admin-actions">
-          <button type="button" class="btn-secondary" data-edit="${table.id}">Sửa</button>
+          <button type="button" class="btn-secondary" data-edit="${table.id}" data-en="Edit">Sửa</button>
           <button type="button" data-qr="${table.id}">QR</button>
         </div>
       </td>
@@ -86,15 +89,15 @@ form.addEventListener('submit', async (event) => {
   try {
     if (id) {
       await api(`/admin/tables/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
-      flash('Đã cập nhật bàn', false)
+      flash(["Đã cập nhật bàn", "Table updated"], false)
     } else {
       await api('/admin/tables', { method: 'POST', body: JSON.stringify(payload) })
-      flash('Đã thêm bàn (kèm QR)', false)
+      flash(["Đã thêm bàn (kèm QR)", "Table and QR code created"], false)
     }
     resetForm()
     await load()
   } catch (err) {
-    flash(err.message || 'Lưu thất bại', true)
+    flash(apiFeedback(err, ["Lưu thất bại", "Could not save your changes"]), true)
   }
 })
 
@@ -110,13 +113,13 @@ bodyEl.addEventListener('click', async (event) => {
     form.tableCode.value = table.tableCode
     form.capacity.value = table.capacity
     form.area.value = table.area || ''
-    formTitle.textContent = `Sửa #${table.id}`
+    setCopy(formTitle, `Sửa #${table.id}`, `Edit #${table.id}`)
     return
   }
   if (qrId) {
     try {
       await showQr(qrId)
-      flash('Đã lấy QR', false)
+      flash(["Đã lấy QR", "QR code loaded"], false)
     } catch (err) {
       // seed bàn có thể chưa có token nếu bootstrap chưa chạy — rotate
       try {
@@ -126,10 +129,10 @@ bodyEl.addEventListener('click', async (event) => {
         qrTokenEl.textContent = qr.token
         qrLink.href = qr.orderUrlPath
         qrLink.textContent = qr.orderUrlPath
-        flash('Đã tạo QR mới', false)
+        flash(["Đã tạo QR mới", "New QR code created"], false)
         await load()
       } catch (e2) {
-        flash(e2.message || err.message || 'Không lấy được QR', true)
+        flash(apiFeedback(e2, ["Không lấy được QR", "Could not load the QR code"]), true)
       }
     }
   }
@@ -142,10 +145,10 @@ rotateBtn.addEventListener('click', async () => {
     qrTokenEl.textContent = qr.token
     qrLink.href = qr.orderUrlPath
     qrLink.textContent = qr.orderUrlPath
-    flash('Đã xoay QR — link cũ hết hiệu lực', false)
+    flash(["Đã xoay QR — link cũ hết hiệu lực", "QR code rotated. The old link has expired."], false)
     await load()
   } catch (err) {
-    flash(err.message || 'Xoay QR thất bại', true)
+    flash(apiFeedback(err, ["Xoay QR thất bại", "Could not rotate the QR code"]), true)
   }
 })
 
@@ -153,7 +156,7 @@ copyBtn.addEventListener('click', async () => {
   const url = new URL(qrLink.getAttribute('href'), window.location.origin).toString()
   try {
     await navigator.clipboard.writeText(url)
-    flash('Đã copy link QR', false)
+    flash(["Đã copy link QR", "QR link copied"], false)
   } catch {
     flash(url, false)
   }
