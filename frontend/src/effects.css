@@ -92,11 +92,13 @@
 }
 .to-top.active { opacity: 1; visibility: visible; }
 @media (prefers-reduced-motion: reduce) {
-  [data-split] .char, .rise, .hero-zoom, .app-nav-toggle-box span,
-  .btn-swap, .btn-swap::before, .btn-swap > span {
+  [data-split] .char, .rise, .hero-zoom {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+  .app-nav-toggle-box span, .btn-swap, .btn-swap::before, .btn-swap > span {
+    transition: none;
   }
 }

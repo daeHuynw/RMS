@@ -6,13 +6,14 @@ export function splitText(el) {
   el.setAttribute('aria-label', text)
   el.setAttribute('data-split', '')
   el.textContent = ''
-  const graphemes = new Intl.Segmenter(document.documentElement.lang)
+  const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(document.documentElement.lang) : null
   let i = 0
   text.split(/\s+/).forEach((word, w, all) => {
     const wrap = document.createElement('span')
     wrap.className = 'word'
     wrap.setAttribute('aria-hidden', 'true')
-    for (const { segment: ch } of graphemes.segment(word)) {
+    const characters = graphemes ? Array.from(graphemes.segment(word), ({ segment }) => segment) : Array.from(word)
+    for (const ch of characters) {
       const s = document.createElement('span')
       s.className = 'char'
       s.style.setProperty('--i', i++)
