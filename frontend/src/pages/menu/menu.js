@@ -1,8 +1,10 @@
+import { apiFeedback } from '../../feedback.js'
+import { setCopy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { hasAnyRole } from '../../auth.js'
 import { addToCart } from '../../cart.js'
 import { CART_ROLES, mountAppNav } from '../../nav.js'
-import { escapeHtml, money, sendErrorText, sendIdempotent } from '../../utils.js'
+import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../../utils.js'
 
 const me = await mountAppNav()
 
@@ -23,7 +25,7 @@ let orderContext = null
 let loggedIn = false
 
 function showError(message) {
-  errorEl.textContent = message
+  showCopy(errorEl, message)
   errorEl.hidden = false
   okEl.hidden = true
 }
@@ -31,7 +33,7 @@ function showError(message) {
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function canOrder() {
@@ -45,7 +47,7 @@ function renderFilters() {
   const allBtn = document.createElement('button')
   allBtn.type = 'button'
   allBtn.className = 'chip' + (activeCategoryId == null ? ' chip-active' : '')
-  allBtn.textContent = 'Tất cả'
+  setCopy(allBtn, "Tất cả", "All")
   allBtn.addEventListener('click', () => {
     activeCategoryId = null
     render()
@@ -68,10 +70,10 @@ function renderFilters() {
 function itemActions(item) {
   if (!loggedIn) return ''
   const add = `<button type="button" class="btn-add" data-cart="${item.id}"
-      data-name="${escapeHtml(item.name)}" data-price="${item.price}">Thêm giỏ</button>`
+      data-name="${escapeHtml(item.name)}" data-price="${item.price}" data-en="Add to cart">Thêm giỏ</button>`
   const orderNow = canOrder()
     ? `<button type="button" class="btn-add btn-order-now" data-order="${item.id}"
-        data-name="${escapeHtml(item.name)}" data-price="${item.price}">Đặt ngay</button>`
+        data-name="${escapeHtml(item.name)}" data-price="${item.price}" data-en="Order now">Đặt ngay</button>`
     : ''
   return `<div class="menu-item-actions">${add}${orderNow}</div>`
 }
@@ -88,7 +90,7 @@ function renderList() {
   if (items.length === 0) {
     const empty = document.createElement('p')
     empty.className = 'muted'
-    empty.textContent = 'Không có món trong mục này.'
+    setCopy(empty, "Không có món trong mục này.", "No dishes in this category.")
     listEl.append(empty)
     return
   }
@@ -97,8 +99,8 @@ function renderList() {
     const row = document.createElement('article')
     row.className = 'menu-item'
     const img = item.imageUrl
-      ? `<img class="menu-thumb" src="${escapeHtml(item.imageUrl)}" alt="" />`
-      : `<span class="menu-thumb menu-thumb-empty"></span>`
+      ? `<img class="menu-thumb" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" />`
+      : ``
     row.innerHTML = `
       ${img}
       <div class="menu-item-body">
@@ -107,7 +109,7 @@ function renderList() {
         <p class="muted">${escapeHtml(item.description || '')}</p>
         ${itemActions(item)}
       </div>
-      <p class="price">${money(item.price)}</p>
+      <p class="price">${moneyCopy(item.price)}</p>
     `
     listEl.append(row)
   }
@@ -133,16 +135,17 @@ listEl.addEventListener('click', async (event) => {
   const orderBtn = event.target.closest?.('[data-order]')
   if (cartBtn) {
     if (!loggedIn) {
-      flash('Đăng nhập để thêm giỏ', true)
+      flash(["Đăng nhập để thêm giỏ", "Sign in to add dishes to your cart"], true)
       return
     }
     addToCart(payloadFromBtn(cartBtn))
-    flash(`Đã thêm «${cartBtn.getAttribute('data-name')}» vào giỏ`, false)
+    const dish = cartBtn.getAttribute('data-name')
+    flash([`Đã thêm «${dish}» vào giỏ`, `Added “${dish}” to your cart`], false)
     return
   }
   if (orderBtn) {
     if (!canOrder()) {
-      flash('Chưa check-in — chỉ thêm giỏ được, hoặc chờ staff check-in', true)
+      flash(["Chưa check-in — chỉ thêm giỏ được, hoặc chờ staff check-in", "You can add dishes to the cart. Check in with staff to order."], true)
       return
     }
     const item = payloadFromBtn(orderBtn)
@@ -156,9 +159,10 @@ listEl.addEventListener('click', async (event) => {
       const order = await sendIdempotent(`order-now:${item.id}`, body, (key) =>
         api('/orders', { method: 'POST', headers: { 'Idempotency-Key': key }, body }),
       )
-      flash(`Đã đặt ngay ${order.orderNumber} · ${money(order.totalAmount)}`, false)
+      flash([`Đã đặt ngay ${order.orderNumber} · ${money(order.totalAmount, 'vi-VN')}`,
+        `Placed ${order.orderNumber} · ${money(order.totalAmount, 'en-US')}`], false)
     } catch (err) {
-      flash(sendErrorText(err, 'Đặt ngay thất bại'), true)
+      flash(sendErrorText(err, ["Đặt ngay thất bại", "Could not place the order"]), true)
     } finally {
       orderBtn.disabled = false
     }
@@ -169,22 +173,20 @@ async function loadContext() {
   loggedIn = me != null && hasAnyRole(me, CART_ROLES)
   if (!loggedIn) {
     hintEl.hidden = false
-    hintEl.textContent = me
-      ? 'Tài khoản nhân viên chỉ xem thực đơn (không có giỏ).'
-      : 'Xem món tự do. Đăng nhập → đặt bàn → check-in mới gọi món / thêm giỏ.'
+    showCopy(hintEl, me
+      ? ['Tài khoản nhân viên có thể xem thực đơn.', 'Staff accounts can browse the menu.']
+      : ['Đăng nhập để thêm món vào giỏ. Nhận bàn để gọi món.', 'Sign in to add dishes to your cart. Check in to order.'])
     return
   }
   try {
     orderContext = await api('/orders/context')
-    subEl.textContent = `Gọi món · bàn ${orderContext.tableCode}`
+    setCopy(subEl, `Gọi món · bàn ${orderContext.tableCode}`, `Order food · table ${orderContext.tableCode}`)
     hintEl.hidden = false
-    hintEl.textContent =
-      'Thêm giỏ (rồi mở Giỏ trên nav để đặt) hoặc Đặt ngay từng món.'
+    setCopy(hintEl, "Thêm giỏ (rồi mở Giỏ trên nav để đặt) hoặc Đặt ngay từng món.", "Add dishes to your cart or order a dish immediately.")
   } catch {
     orderContext = null
     hintEl.hidden = false
-    hintEl.textContent =
-      'Đã đăng nhập: có thể Thêm giỏ. Đặt món sau khi staff check-in (Đặt bàn → Gọi món).'
+    setCopy(hintEl, "Đã đăng nhập: có thể Thêm giỏ. Đặt món sau khi staff check-in (Đặt bàn → Gọi món).", "You can add dishes to your cart. Check in with staff to place an order.")
   }
 }
 
@@ -196,7 +198,7 @@ async function load() {
     render()
   } catch (err) {
     loadingEl.hidden = true
-    showError(err.message || 'Không tải được thực đơn')
+    showError(apiFeedback(err, ["Không tải được thực đơn", "Could not load the menu"]))
   }
 }
 
