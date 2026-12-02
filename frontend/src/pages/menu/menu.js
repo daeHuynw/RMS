@@ -5,6 +5,7 @@ import { hasAnyRole } from '../../auth.js'
 import { addToCart } from '../../cart.js'
 import { CART_ROLES, mountAppNav } from '../../nav.js'
 import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../../utils.js'
+import '../../effects.js'
 
 const me = await mountAppNav()
 
@@ -23,6 +24,7 @@ let activeCategoryId = null
 let orderContext = null
 /** Khách / ADMIN đã đăng nhập mới có Thêm giỏ, Đặt ngay; STAFF/KITCHEN chỉ xem. */
 let loggedIn = false
+let categoryMotion
 
 function showError(message) {
   showCopy(errorEl, message)
@@ -41,30 +43,31 @@ function canOrder() {
 }
 
 function renderFilters() {
-  filtersEl.innerHTML = ''
-  filtersEl.hidden = false
-
-  const allBtn = document.createElement('button')
-  allBtn.type = 'button'
-  allBtn.className = 'chip' + (activeCategoryId == null ? ' chip-active' : '')
-  setCopy(allBtn, "Tất cả", "All")
-  allBtn.addEventListener('click', () => {
-    activeCategoryId = null
-    render()
-  })
-  filtersEl.append(allBtn)
-
-  for (const cat of catalog.categories) {
+  for (const category of [{ id: null }, ...catalog.categories]) {
     const btn = document.createElement('button')
     btn.type = 'button'
-    btn.className = 'chip' + (activeCategoryId === cat.id ? ' chip-active' : '')
-    btn.textContent = cat.name
+    btn.className = 'chip'
+    btn.setAttribute('aria-controls', 'menu-list')
+    btn.setAttribute('aria-pressed', String(activeCategoryId === category.id))
+    if (category.id == null) setCopy(btn, 'Tất cả', 'All')
+    else btn.textContent = category.name
     btn.addEventListener('click', () => {
-      activeCategoryId = cat.id
-      render()
+      if (activeCategoryId === category.id) return
+      filtersEl.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false')
+      btn.setAttribute('aria-pressed', 'true')
+      activeCategoryId = category.id
+      renderList()
+      categoryMotion?.cancel()
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        categoryMotion = listEl.animate([
+          { opacity: 0, transform: 'translateX(-100px)' },
+          { opacity: 1, transform: 'none' },
+        ], { duration: 500, easing: 'ease-in-out' })
+      }
     })
     filtersEl.append(btn)
   }
+  filtersEl.hidden = false
 }
 
 function itemActions(item) {
