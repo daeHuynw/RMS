@@ -1,7 +1,10 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy, statusNames } from '../../status.js'
+import { copy, setCopy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml, money } from '../../utils.js'
+import { escapeHtml, moneyCopy } from '../../utils.js'
 
 await mountAppNav()
 
@@ -23,7 +26,7 @@ let items = []
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function resetForm() {
@@ -33,7 +36,7 @@ function resetForm() {
   form.price.value = ''
   form.status.value = 'AVAILABLE'
   if (categories[0]) form.categoryId.value = categories[0].id
-  formTitle.textContent = 'Thêm món'
+  setCopy(formTitle, "Thêm món", "Add dish")
   imageForm.hidden = true
   imageForm.file.value = ''
 }
@@ -43,7 +46,7 @@ function fillCategories() {
   for (const cat of categories) {
     const opt = document.createElement('option')
     opt.value = cat.id
-    opt.textContent = cat.active ? cat.name : `${cat.name} (off)`
+    setCopy(opt, cat.active ? cat.name : `${cat.name} (đã tắt)`, cat.active ? cat.name : `${cat.name} (disabled)`)
     categorySelect.append(opt)
   }
 }
@@ -64,13 +67,13 @@ function render() {
         <span class="muted">${escapeHtml(item.categoryName || '')}</span><br />
         <span class="muted">${escapeHtml(item.description || '')}</span>
       </td>
-      <td>${money(item.price)}</td>
-      <td><span class="badge ${item.status === 'AVAILABLE' ? 'badge-on' : 'badge-off'}">${escapeHtml(item.status)}</span></td>
+      <td>${moneyCopy(item.price)}</td>
+      <td><span class="badge ${item.status === 'AVAILABLE' ? 'badge-on' : 'badge-off'}">${statusCopy(item.status)}</span></td>
       <td>
         <div class="admin-actions">
-          <button type="button" class="btn-secondary" data-edit="${item.id}">Sửa</button>
+          <button type="button" class="btn-secondary" data-edit="${item.id}" data-en="Edit">Sửa</button>
           <button type="button" data-toggle="${item.id}" class="${item.status === 'AVAILABLE' ? 'btn-danger' : ''}">
-            ${item.status === 'AVAILABLE' ? 'Ẩn' : 'Hiện'}
+            ${item.status === 'AVAILABLE' ? copy('Ẩn', 'Hide') : copy('Hiện', 'Show')}
           </button>
         </div>
       </td>
@@ -103,14 +106,14 @@ form.addEventListener('submit', async (event) => {
       const current = items.find((i) => String(i.id) === id)
       payload.imageUrl = current?.imageUrl || null
       await api(`/admin/menu/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
-      flash('Đã cập nhật món', false)
+      flash(["Đã cập nhật món", "Dish updated"], false)
     } else {
       const created = await api('/admin/menu', { method: 'POST', body: JSON.stringify(payload) })
-      flash('Đã thêm món', false)
+      flash(["Đã thêm món", "Dish added"], false)
       form.itemId.value = created.id
-      formTitle.textContent = `Sửa #${created.id}`
+      setCopy(formTitle, `Sửa #${created.id}`, `Edit #${created.id}`)
       imageForm.hidden = false
-      imageHint.textContent = `Upload ảnh cho món #${created.id}`
+      setCopy(imageHint, `Tải ảnh cho món #${created.id}`, `Upload an image for dish #${created.id}`)
     }
     await load()
     if (!id) {
@@ -123,15 +126,15 @@ form.addEventListener('submit', async (event) => {
         form.description.value = created.description || ''
         form.price.value = created.price
         form.status.value = created.status
-        formTitle.textContent = `Sửa #${created.id}`
+        setCopy(formTitle, `Sửa #${created.id}`, `Edit #${created.id}`)
         imageForm.hidden = false
-        imageHint.textContent = `Upload ảnh cho món #${created.id}`
+        setCopy(imageHint, `Tải ảnh cho món #${created.id}`, `Upload an image for dish #${created.id}`)
       }
     } else {
       resetForm()
     }
   } catch (err) {
-    flash(err.message || 'Lưu thất bại', true)
+    flash(apiFeedback(err, ["Lưu thất bại", "Could not save your changes"]), true)
   }
 })
 
@@ -140,26 +143,28 @@ imageForm.addEventListener('submit', async (event) => {
   const id = form.itemId.value
   const file = imageForm.file.files[0]
   if (!id || !file) {
-    flash('Chọn món và file ảnh trước', true)
+    flash(["Chọn món và file ảnh trước", "Select a dish and an image first"], true)
     return
   }
   const body = new FormData()
   body.append('file', file)
   try {
     await api(`/admin/menu/${id}/image`, { method: 'POST', body })
-    flash('Đã upload ảnh', false)
+    flash(["Đã upload ảnh", "Image uploaded"], false)
     imageForm.file.value = ''
     await load()
   } catch (err) {
-    flash(err.message || 'Upload thất bại', true)
+    flash(apiFeedback(err, ["Upload thất bại", "Could not upload the image"]), true)
   }
 })
 
 resetBtn.addEventListener('click', resetForm)
 
 bodyEl.addEventListener('click', async (event) => {
-  const editId = event.target.getAttribute?.('data-edit')
-  const toggleId = event.target.getAttribute?.('data-toggle')
+  const action = event.target.closest?.('button')
+  if (!action) return
+  const editId = action.getAttribute('data-edit')
+  const toggleId = action.getAttribute('data-toggle')
   if (editId) {
     const item = items.find((i) => String(i.id) === editId)
     if (!item) return
@@ -169,9 +174,10 @@ bodyEl.addEventListener('click', async (event) => {
     form.description.value = item.description || ''
     form.price.value = item.price
     form.status.value = item.status
-    formTitle.textContent = `Sửa #${item.id}`
+    setCopy(formTitle, `Sửa #${item.id}`, `Edit #${item.id}`)
     imageForm.hidden = false
-    imageHint.textContent = item.imageUrl ? `Ảnh hiện tại: ${item.imageUrl}` : 'Chưa có ảnh'
+    setCopy(imageHint, item.imageUrl ? `Ảnh hiện tại: ${item.imageUrl}` : 'Chưa có ảnh',
+      item.imageUrl ? `Current image: ${item.imageUrl}` : 'No image yet')
     return
   }
   if (toggleId) {
@@ -183,10 +189,11 @@ bodyEl.addEventListener('click', async (event) => {
         method: 'PATCH',
         body: JSON.stringify({ status: next }),
       })
-      flash(`Đã đổi sang ${next}`, false)
+      const [vi, en] = statusNames(next)
+      flash([`Đã đổi sang ${vi}`, `Changed to ${en}`], false)
       await load()
     } catch (err) {
-      flash(err.message || 'Đổi trạng thái thất bại', true)
+      flash(apiFeedback(err, ["Đổi trạng thái thất bại", "Could not update the status"]), true)
     }
   }
 })
