@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Staff · Sơ đồ bàn — RMS</title>
+    <title data-en="Staff · Floor plan — RMS">Staff · Sơ đồ bàn — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
     <link rel="stylesheet" href="/src/styles/staff.css" />
@@ -13,34 +13,34 @@
       <section class="card staff-shell">
         <header class="staff-header">
           <div>
-            <h1>Sơ đồ bàn</h1>
-            <p class="muted">Màu trạng thái · đếm giờ ngồi · lọc khu vực</p>
+            <h1 data-en="Floor plan">Sơ đồ bàn</h1>
+            <p class="muted" data-en="Table status, elapsed time and area filter">Màu trạng thái · đếm giờ ngồi · lọc khu vực</p>
           </div>
           <nav class="admin-nav">
-            <a href="/staff/orders.html">Đơn hàng</a>
-            <a href="/staff/reservations.html">Đặt bàn</a>
-            <a href="/admin/tables.html">Admin bàn</a>
-            <a href="/">Trang chủ</a>
+            <a href="/staff/orders.html" data-en="Orders">Đơn hàng</a>
+            <a href="/staff/reservations.html" data-en="Reserve a table">Đặt bàn</a>
+            <a href="/admin/tables.html" data-en="Manage tables">Admin bàn</a>
+            <a href="/" data-en="Home">Trang chủ</a>
           </nav>
         </header>
         <div class="table-toolbar">
           <label class="table-filter">
-            <span>Khu vực</span>
+            <span data-en="Area">Khu vực</span>
             <select id="area-filter">
-              <option value="">Tất cả</option>
+              <option value="" data-en="All">Tất cả</option>
             </select>
           </label>
-          <ul class="table-legend" aria-label="Chú thích trạng thái">
-            <li><span class="dot available"></span> Trống</li>
-            <li><span class="dot reserved"></span> Giữ chỗ</li>
-            <li><span class="dot occupied"></span> Đang ngồi</li>
-            <li><span class="dot out"></span> Ngưng</li>
+          <ul class="table-legend" aria-label="Chú thích trạng thái" data-en-label="Status legend">
+            <li><span class="dot available"></span> <span data-en="Available">Trống</span></li>
+            <li><span class="dot reserved"></span> <span data-en="Reserved">Giữ chỗ</span></li>
+            <li><span class="dot occupied"></span> <span data-en="Occupied">Đang ngồi</span></li>
+            <li><span class="dot out"></span> <span data-en="Out of service">Ngưng</span></li>
           </ul>
         </div>
         <p id="error" class="error" hidden></p>
         <p id="ok" class="ok" hidden></p>
-        <p id="loading" class="muted">Đang tải…</p>
-        <p id="empty" class="muted" hidden>Không có bàn trong khu vực này.</p>
+        <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
+        <p id="empty" class="muted" hidden data-en="No tables in this area.">Không có bàn trong khu vực này.</p>
         <div id="table-grid" class="table-grid" hidden></div>
       </section>
     </main>

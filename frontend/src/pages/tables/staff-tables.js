@@ -1,3 +1,6 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy, statusNames } from '../../status.js'
+import { copy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireStaff } from '../staff/requireStaff.js'
 import { mountAppNav } from '../../nav.js'
@@ -12,12 +15,6 @@ const emptyEl = document.querySelector('#empty')
 const gridEl = document.querySelector('#table-grid')
 const areaFilterEl = document.querySelector('#area-filter')
 
-const STATUS_LABEL = {
-  AVAILABLE: 'Bàn trống',
-  RESERVED: 'Đã giữ chỗ',
-  OCCUPIED: 'Đang ngồi',
-  OUT_OF_SERVICE: 'Ngưng dùng',
-}
 
 let tables = []
 let openSessions = []
@@ -27,7 +24,7 @@ let tickTimer = null
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function sessionFor(tableId) {
@@ -57,7 +54,7 @@ function areasFromTables() {
 function syncAreaOptions() {
   const areas = areasFromTables()
   const previous = selectedArea
-  areaFilterEl.innerHTML = '<option value="">Tất cả</option>'
+  areaFilterEl.innerHTML = '<option value="" data-en="All">Tất cả</option>'
   for (const area of areas) {
     const opt = document.createElement('option')
     opt.value = area
@@ -80,28 +77,28 @@ function render() {
   for (const table of list) {
     const session = sessionFor(table.id)
     const occupied = Boolean(session) || table.status === 'OCCUPIED'
-    const statusLabel = STATUS_LABEL[table.status] || table.status
+    const statusLabel = statusCopy(table.status)
     const card = document.createElement('article')
     card.className = `table-card status-${table.status}${occupied ? ' is-occupied' : ''}`
     card.dataset.tableId = String(table.id)
 
     const timerHtml = session
       ? `<p class="table-timer" data-opened-at="${escapeHtml(session.openedAt)}">${formatElapsed(session.openedAt)}</p>`
-      : `<p class="table-status-line">${escapeHtml(statusLabel)}</p>`
+      : `<p class="table-status-line">${statusLabel}</p>`
 
     card.innerHTML = `
       <h2>${escapeHtml(table.tableCode)}</h2>
-      <p class="muted">${table.capacity} ghế · ${escapeHtml(table.area || '—')}</p>
+      <p class="muted">${table.capacity} ${copy('ghế', 'seats')} · ${escapeHtml(table.area || '—')}</p>
       ${timerHtml}
-      <p class="muted table-session">${session ? `Phiên #${session.id}` : statusLabel}</p>
+      <p class="muted table-session">${session ? copy(`Phiên #${session.id}`, `Session #${session.id}`) : statusLabel}</p>
       <div class="table-actions">
         ${
           session
-            ? `<button type="button" data-close="${session.id}">Đóng phiên</button>`
-            : `<button type="button" data-open="${table.id}">Mở phiên</button>`
+            ? `<button type="button" data-close="${session.id}" data-en="Close session">Đóng phiên</button>`
+            : `<button type="button" data-open="${table.id}" data-en="Open session">Mở phiên</button>`
         }
-        <button type="button" class="btn-secondary" data-status="${table.id}" data-next="AVAILABLE">Trống</button>
-        <button type="button" class="btn-secondary" data-status="${table.id}" data-next="OUT_OF_SERVICE">Ngưng</button>
+        <button type="button" class="btn-secondary" data-status="${table.id}" data-next="AVAILABLE" data-en="Available">Trống</button>
+        <button type="button" class="btn-secondary" data-status="${table.id}" data-next="OUT_OF_SERVICE" data-en="Out of service">Ngưng</button>
       </div>
     `
     gridEl.append(card)
@@ -149,13 +146,13 @@ gridEl.addEventListener('click', async (event) => {
   try {
     if (openId) {
       await api(`/staff/tables/${openId}/sessions`, { method: 'POST', body: '{}' })
-      flash('Đã mở phiên', false)
+      flash(["Đã mở phiên", "Session opened"], false)
       await load()
       return
     }
     if (closeId) {
       await api(`/staff/sessions/${closeId}/close`, { method: 'POST', body: '{}' })
-      flash('Đã đóng phiên', false)
+      flash(["Đã đóng phiên", "Session closed"], false)
       await load()
       return
     }
@@ -164,11 +161,12 @@ gridEl.addEventListener('click', async (event) => {
         method: 'PATCH',
         body: JSON.stringify({ status: next }),
       })
-      flash(`Đã đổi sang ${STATUS_LABEL[next] || next}`, false)
+      const [vi, en] = statusNames(next)
+      flash([`Đã đổi sang ${vi}`, `Changed to ${en}`], false)
       await load()
     }
   } catch (err) {
-    flash(err.message || 'Thao tác thất bại', true)
+    flash(apiFeedback(err, ["Thao tác thất bại", "Could not complete the action"]), true)
   }
 })
 
