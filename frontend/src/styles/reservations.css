@@ -46,3 +46,54 @@
 .customer-theme .admin-panel:has(#search-form) {
   border-top: 2px solid var(--gold);
 }
+
+.dining-reservation-page .admin-page {
+  min-height: calc(100svh - var(--dining-header-height));
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 6vw, 6rem) var(--dining-gutter);
+  background: radial-gradient(ellipse at 15% 18%, #47302d, var(--dining-dark) 65%);
+  overflow: clip;
+}
+
+.dining-reservation-page .admin-shell {
+  box-sizing: border-box;
+  max-width: 68rem;
+  padding: clamp(1.25rem, 5vw, 4.5rem);
+  margin: 0 auto;
+  border: 1px solid #8d5355;
+  background: var(--dining-wine);
+  color: var(--dining-ivory);
+}
+
+.dining-reservation-page .admin-header { margin-bottom: clamp(1.5rem, 5vw, 3rem); }
+
+.dining-reservation-page .admin-header h1 {
+  color: inherit;
+  line-height: 1.12;
+  font-size: clamp(2.7rem, 7vw, 5.5rem);
+}
+
+.dining-reservation-page .admin-header .muted { color: #ead6c6; }
+.dining-reservation-page .admin-grid { gap: clamp(1rem, 3vw, 2rem); }
+
+.dining-reservation-page .admin-panel {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #d9bb9b;
+  background: var(--dining-ivory);
+  color: var(--ink);
+}
+
+.dining-reservation-page .reservation-search { border-top: 2px solid var(--gold); }
+.dining-reservation-page .reservation-search button[type="submit"] { margin-top: 1rem; }
+.dining-reservation-page .reservation-search :is(input, textarea) { max-width: 100%; min-width: 0; }
+
+.dining-reservation-page #error,
+.dining-reservation-page #ok {
+  margin-bottom: 1rem;
+  padding: .75rem 1rem;
+  background: var(--dining-ivory);
+}
+
+@media (max-width: 767px) {
+  .dining-reservation-page .admin-grid { grid-template-columns: minmax(0, 1fr); }
+}
