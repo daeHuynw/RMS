@@ -13,20 +13,20 @@
         <header class="admin-header">
           <div>
             <h1>Audit log</h1>
-            <p class="muted">100 sự kiện gần nhất</p>
+            <p class="muted" data-en="Most recent 100 events">100 sự kiện gần nhất</p>
           </div>
           <nav class="admin-nav" id="admin-nav"></nav>
         </header>
         <p id="error" class="error" hidden></p>
-        <p id="loading" class="muted">Đang tải…</p>
+        <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
         <table class="admin-table" id="audit-table" hidden>
           <thead>
             <tr>
-              <th>Thời gian</th>
+              <th data-en="Time">Thời gian</th>
               <th>Actor</th>
               <th>Action</th>
               <th>Target</th>
-              <th>Chi tiết</th>
+              <th data-en="Details">Chi tiết</th>
             </tr>
           </thead>
           <tbody id="audit-body"></tbody>

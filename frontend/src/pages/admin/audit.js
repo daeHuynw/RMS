@@ -1,7 +1,9 @@
+import { apiFeedback } from '../../feedback.js'
+import { showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml, formatDateTime } from '../../utils.js'
+import { escapeHtml, dateTimeCopy } from '../../utils.js'
 
 await mountAppNav()
 
@@ -17,7 +19,7 @@ try {
   for (const row of rows) {
     const tr = document.createElement('tr')
     tr.innerHTML = `
-      <td class="muted">${formatDateTime(row.createdAt)}</td>
+      <td class="muted">${dateTimeCopy(row.createdAt)}</td>
       <td>${row.actorId ?? '—'}</td>
       <td><strong>${escapeHtml(row.action)}</strong></td>
       <td class="muted">${escapeHtml(row.targetType)} ${escapeHtml(row.targetId || '')}</td>
@@ -30,5 +32,5 @@ try {
 } catch (err) {
   loadingEl.hidden = true
   errorEl.hidden = false
-  errorEl.textContent = err.message || 'Không tải được audit'
+  showCopy(errorEl, apiFeedback(err, ["Không tải được audit", "Could not load the audit log"]))
 }
