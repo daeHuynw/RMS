@@ -167,11 +167,13 @@ export async function mountAppNav() {
   onLanguageChange(updateLanguageControls)
   updateLanguageControls()
 
+  const isLanding = () => document.body.matches('.home-page:not(.home-ops-page)')
   const setOpen = (open) => {
     el.classList.toggle('is-open', open)
     toggle.setAttribute('aria-expanded', String(open))
     updateToggleLabel()
     document.documentElement.classList.toggle('nav-locked', open)
+    document.querySelectorAll('main, .to-top').forEach((node) => { node.inert = open })
     if (open) {
       const first = panel.querySelector('a, button')
       if (first) first.focus()
@@ -182,16 +184,29 @@ export async function mountAppNav() {
     if (e.target.closest('a')) setOpen(false)
   })
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && el.classList.contains('is-open')) {
+    if (!el.classList.contains('is-open')) return
+    if (e.key === 'Escape') {
       setOpen(false)
       toggle.focus()
     }
+    if (e.key === 'Tab') {
+      const controls = [...el.querySelectorAll('a[href], button')].filter((node) => node.getClientRects().length)
+      const first = controls[0]
+      const last = controls.at(-1)
+      if ((e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first)?.focus()
+      }
+    }
   })
   addEventListener('resize', () => {
-    if (innerWidth >= 768 && el.classList.contains('is-open')) setOpen(false)
+    if (!isLanding() && innerWidth >= 768 && el.classList.contains('is-open')) setOpen(false)
   })
   document.addEventListener('click', (e) => {
-    if (el.classList.contains('is-open') && !el.contains(e.target)) setOpen(false)
+    if (el.classList.contains('is-open') && !el.contains(e.target)) {
+      setOpen(false)
+      toggle.focus()
+    }
   })
   const onScroll = () => el.classList.toggle('is-scrolled', scrollY > 8)
   addEventListener('scroll', onScroll, { passive: true })
