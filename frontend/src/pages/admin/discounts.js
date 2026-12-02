@@ -1,3 +1,6 @@
+import { apiFeedback } from '../../feedback.js'
+import { statusCopy } from '../../status.js'
+import { copy, setCopy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
@@ -19,7 +22,7 @@ let rows = []
 function flash(message, isError) {
   errorEl.hidden = !isError
   okEl.hidden = isError
-  ;(isError ? errorEl : okEl).textContent = message
+  showCopy(isError ? errorEl : okEl, message)
 }
 
 function toLocalInput(iso) {
@@ -44,7 +47,7 @@ function resetForm() {
   form.usageLimit.value = ''
   form.startAt.value = ''
   form.endAt.value = ''
-  formTitle.textContent = 'Thêm mã'
+  setCopy(formTitle, "Thêm mã", "Add discount code")
 }
 
 function payloadFromForm() {
@@ -74,14 +77,14 @@ function render() {
         <strong>${escapeHtml(d.code)}</strong><br />
         <span class="muted">${escapeHtml(d.description || '')}</span>
       </td>
-      <td class="muted">${escapeHtml(d.type)} · ${d.value}</td>
+      <td class="muted">${statusCopy(d.type)} · ${d.value}</td>
       <td class="muted">${d.usedCount}${d.usageLimit != null ? ` / ${d.usageLimit}` : ''}</td>
-      <td><span class="badge ${d.active ? 'badge-on' : 'badge-off'}">${d.active ? 'Active' : 'Off'}</span></td>
+      <td><span class="badge ${d.active ? 'badge-on' : 'badge-off'}">${statusCopy(d.active ? 'ACTIVE' : 'INACTIVE')}</span></td>
       <td>
         <div class="admin-actions">
-          <button type="button" class="btn-secondary" data-edit="${d.id}">Sửa</button>
+          <button type="button" class="btn-secondary" data-edit="${d.id}" data-en="Edit">Sửa</button>
           <button type="button" data-toggle="${d.id}" class="${d.active ? 'btn-danger' : ''}">
-            ${d.active ? 'Tắt' : 'Bật'}
+            ${d.active ? copy('Tắt', 'Disable') : copy('Bật', 'Enable')}
           </button>
         </div>
       </td>
@@ -103,23 +106,25 @@ form.addEventListener('submit', async (event) => {
   try {
     if (id) {
       await api(`/admin/discounts/${id}`, { method: 'PUT', body: JSON.stringify(payloadFromForm()) })
-      flash('Đã cập nhật mã', false)
+      flash(["Đã cập nhật mã", "Discount code updated"], false)
     } else {
       await api('/admin/discounts', { method: 'POST', body: JSON.stringify(payloadFromForm()) })
-      flash('Đã tạo mã', false)
+      flash(["Đã tạo mã", "Discount code created"], false)
     }
     resetForm()
     await load()
   } catch (err) {
-    flash(err.message || 'Lưu thất bại', true)
+    flash(apiFeedback(err, ["Lưu thất bại", "Could not save your changes"]), true)
   }
 })
 
 resetBtn.addEventListener('click', resetForm)
 
 bodyEl.addEventListener('click', async (event) => {
-  const editId = event.target.getAttribute?.('data-edit')
-  const toggleId = event.target.getAttribute?.('data-toggle')
+  const action = event.target.closest?.('button')
+  if (!action) return
+  const editId = action.getAttribute('data-edit')
+  const toggleId = action.getAttribute('data-toggle')
   if (editId) {
     const d = rows.find((r) => String(r.id) === editId)
     if (!d) return
@@ -133,16 +138,16 @@ bodyEl.addEventListener('click', async (event) => {
     form.usageLimit.value = d.usageLimit ?? ''
     form.startAt.value = toLocalInput(d.startAt)
     form.endAt.value = toLocalInput(d.endAt)
-    formTitle.textContent = `Sửa ${d.code}`
+    setCopy(formTitle, `Sửa ${d.code}`, `Edit ${d.code}`)
     return
   }
   if (toggleId) {
     try {
       await api(`/admin/discounts/${toggleId}`, { method: 'DELETE' })
-      flash('Đã đổi trạng thái mã', false)
+      flash(["Đã đổi trạng thái mã", "Discount code status updated"], false)
       await load()
     } catch (err) {
-      flash(err.message || 'Đổi trạng thái thất bại', true)
+      flash(apiFeedback(err, ["Đổi trạng thái thất bại", "Could not update the status"]), true)
     }
   }
 })
