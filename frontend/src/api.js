@@ -32,25 +32,26 @@ async function refreshAccessToken() {
   }
 
   refreshInFlight = (async () => {
-    try {
-      const response = await fetch('/api/v1/auth/refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: current }),
-      })
-      const data = await response.json().catch(() => null)
-      if (!response.ok) {
-        // Chỉ xóa khi token storage vẫn là token vừa gửi (tránh race xoay token).
-        if (refreshToken() === current) {
-          clearTokens()
-        }
-        return false
-      }
-      saveTokens(data.accessToken, data.refreshToken)
-      return true
-    } catch {
+    const response = await fetch('/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: current }),
+    })
+    const data = await response.json().catch(() => null)
+    // Another tab may have refreshed the token or signed out while we were waiting.
+    if (refreshToken() !== current) return Boolean(accessToken())
+    if (response.status === 401 || response.status === 403) {
+      clearTokens()
       return false
     }
+    if (!response.ok) {
+      throw Object.assign(new Error(errorMessage(data)), { status: response.status, code: data?.code })
+    }
+    if (!data?.accessToken || !data.refreshToken) {
+      throw Object.assign(new Error('Invalid refresh response'), { status: 502 })
+    }
+    saveTokens(data.accessToken, data.refreshToken)
+    return true
   })()
 
   try {
