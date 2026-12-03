@@ -146,3 +146,7 @@ select {
 @media (max-width: 460px) {
   .customer-theme .cart-row { flex-wrap: wrap; }
 }
+.order-context-retry {
+  width: auto;
+  margin-top: var(--space-2);
+}

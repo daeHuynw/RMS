@@ -5,6 +5,7 @@ import { hasAnyRole } from '../../auth.js'
 import { addToCart } from '../../cart.js'
 import { CART_ROLES, mountAppNav } from '../../nav.js'
 import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../../utils.js'
+import { bindOrderContext } from '../orders/order-context.js'
 import '../../effects.js'
 
 const me = await mountAppNav()
@@ -17,14 +18,19 @@ const subEl = document.getElementById('menu-sub')
 const filtersEl = document.getElementById('menu-filters')
 const listEl = document.getElementById('menu-list')
 const gotoCart = document.getElementById('goto-cart')
+const contextRetry = document.getElementById('order-context-retry')
 
 let catalog = { categories: [], items: [] }
 let activeCategoryId = null
 /** @type {{ reservationId:number, tableId:number, tableCode:string, tableSessionId:number } | null} */
 let orderContext = null
 /** Khách / ADMIN đã đăng nhập mới có Thêm giỏ, Đặt ngay; STAFF/KITCHEN chỉ xem. */
-let loggedIn = false
+const loggedIn = me != null && hasAnyRole(me, CART_ROLES)
 let categoryMotion
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+reducedMotion.addEventListener('change', ({ matches }) => {
+  if (matches) categoryMotion?.cancel()
+})
 
 function showError(message) {
   showCopy(errorEl, message)
@@ -58,7 +64,7 @@ function renderFilters() {
       activeCategoryId = category.id
       renderList()
       categoryMotion?.cancel()
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!reducedMotion.matches) {
         categoryMotion = listEl.animate([
           { opacity: 0, transform: 'translateX(-100px)' },
           { opacity: 1, transform: 'none' },
@@ -118,12 +124,6 @@ function renderList() {
   }
 }
 
-function render() {
-  renderFilters()
-  renderList()
-  gotoCart.hidden = !loggedIn
-}
-
 function payloadFromBtn(btn) {
   return {
     id: Number(btn.getAttribute('data-cart') || btn.getAttribute('data-order')),
@@ -172,33 +172,30 @@ listEl.addEventListener('click', async (event) => {
   }
 })
 
-async function loadContext() {
-  loggedIn = me != null && hasAnyRole(me, CART_ROLES)
-  if (!loggedIn) {
-    hintEl.hidden = false
-    showCopy(hintEl, me
-      ? ['Tài khoản nhân viên có thể xem thực đơn.', 'Staff accounts can browse the menu.']
-      : ['Đăng nhập để thêm món vào giỏ. Nhận bàn để gọi món.', 'Sign in to add dishes to your cart. Check in to order.'])
-    return
-  }
-  try {
-    orderContext = await api('/orders/context')
-    setCopy(subEl, `Gọi món · bàn ${orderContext.tableCode}`, `Order food · table ${orderContext.tableCode}`)
-    hintEl.hidden = false
-    setCopy(hintEl, "Thêm giỏ (rồi mở Giỏ trên nav để đặt) hoặc Đặt ngay từng món.", "Add dishes to your cart or order a dish immediately.")
-  } catch {
-    orderContext = null
-    hintEl.hidden = false
-    setCopy(hintEl, "Đã đăng nhập: có thể Thêm giỏ. Đặt món sau khi staff check-in (Đặt bàn → Gọi món).", "You can add dishes to your cart. Check in with staff to place an order.")
-  }
+if (loggedIn) {
+  gotoCart.hidden = Boolean(document.querySelector('.app-nav-cart-header'))
+  bindOrderContext(hintEl, contextRetry, {
+    waiting: ['Bạn có thể thêm món vào giỏ. Hãy báo nhân viên nhận bàn để đặt món.', 'You can add dishes to your cart. Check in with staff to place an order.'],
+    onReady(context) {
+      orderContext = context
+      setCopy(subEl, `Gọi món · bàn ${context.tableCode}`, `Order food · table ${context.tableCode}`)
+      if (!listEl.hidden) renderList()
+      return ['Thêm món vào giỏ hoặc đặt ngay từng món.', 'Add dishes to your cart or order a dish immediately.']
+    },
+  })
+} else {
+  hintEl.hidden = false
+  showCopy(hintEl, me
+    ? ['Tài khoản nhân viên có thể xem thực đơn.', 'Staff accounts can browse the menu.']
+    : ['Đăng nhập để thêm món vào giỏ. Nhận bàn để gọi món.', 'Sign in to add dishes to your cart. Check in to order.'])
 }
 
 async function load() {
   try {
-    await loadContext()
     catalog = await api('/menu')
     loadingEl.hidden = true
-    render()
+    renderFilters()
+    renderList()
   } catch (err) {
     loadingEl.hidden = true
     showError(apiFeedback(err, ["Không tải được thực đơn", "Could not load the menu"]))

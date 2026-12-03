@@ -18,9 +18,10 @@
           <a class="menu-link" href="/menu.html" data-en="Back to menu">← Thực đơn</a>
         </header>
 
-        <p id="error" class="error" hidden></p>
-        <p id="ok" class="ok" hidden></p>
-        <p id="hint" class="muted" hidden></p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <p id="ok" class="ok" role="status" hidden></p>
+        <p id="hint" class="muted" role="status" hidden></p>
+        <button id="order-context-retry" class="order-context-retry" type="button" data-en="Retry table check" hidden>Kiểm tra lại bàn</button>
 
         <div id="cart-items" class="qr-cart"></div>
 
@@ -29,7 +30,7 @@
           <textarea id="customerNote" maxlength="500"></textarea>
           <label for="discountCode" data-en="Discount code">Mã giảm giá</label>
           <input id="discountCode" maxlength="40" placeholder="tuỳ chọn" data-en-placeholder="optional" />
-          <button type="button" id="place-order" data-en="Place order">Đặt món</button>
+          <button type="button" id="place-order" data-en="Place order" disabled>Đặt món</button>
           <p id="last-order" class="muted" hidden></p>
         </div>
       </section>

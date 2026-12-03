@@ -20,10 +20,11 @@
           <a id="goto-cart" class="menu-link" href="/cart.html" hidden data-en="View cart">Xem giỏ →</a>
         </header>
 
-        <p id="menu-error" class="error" hidden></p>
-        <p id="menu-ok" class="ok" hidden></p>
+        <p id="menu-error" class="error" role="alert" hidden></p>
+        <p id="menu-ok" class="ok" role="status" hidden></p>
         <p id="menu-loading" class="muted" data-en="Loading…">Đang tải…</p>
-        <p id="order-hint" class="muted" hidden></p>
+        <p id="order-hint" class="muted" role="status" hidden></p>
+        <button id="order-context-retry" class="order-context-retry" type="button" data-en="Retry table check" hidden>Kiểm tra lại bàn</button>
 
         <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories" hidden></div>
         <div id="menu-list" class="menu-list" hidden></div>

@@ -1,10 +1,11 @@
 import { statusNames } from '../../status.js'
 import { copy, setCopy, showCopy } from '../../localize.js'
-import { api, accessToken } from '../../api.js'
+import { api } from '../../api.js'
 import { CART_ROLES, mountAppNav } from '../../nav.js'
 import { getCart, removeFromCart, removeOrderedItems, setCartQty } from '../../cart.js'
 import { requireRoles } from '../../auth.js'
 import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../../utils.js'
+import { bindOrderContext } from '../orders/order-context.js'
 
 await mountAppNav()
 await requireRoles(CART_ROLES)
@@ -19,6 +20,7 @@ const noteEl = document.querySelector('#customerNote')
 const discountEl = document.querySelector('#discountCode')
 const placeBtn = document.querySelector('#place-order')
 const lastOrderEl = document.querySelector('#last-order')
+const contextRetry = document.querySelector('#order-context-retry')
 
 /** @type {{ tableCode:string, tableSessionId:number } | null} */
 let orderContext = null
@@ -83,10 +85,7 @@ placeBtn.addEventListener('click', async () => {
     flash(["Giỏ trống", "Your cart is empty"], true)
     return
   }
-  if (!orderContext) {
-    flash(["Chưa thể đặt — cần staff check-in sau khi đặt bàn", "Check in with staff before placing an order"], true)
-    return
-  }
+  if (!orderContext) return
   placeBtn.disabled = true
   const body = JSON.stringify({
     items: items.map((i) => ({ menuItemId: i.id, quantity: i.quantity })),
@@ -111,19 +110,13 @@ placeBtn.addEventListener('click', async () => {
   }
 })
 
-async function loadContext() {
-  if (!accessToken()) return
-  try {
-    orderContext = await api('/orders/context')
-    setCopy(subEl, `Bàn ${orderContext.tableCode} · sẵn sàng đặt`, `Table ${orderContext.tableCode} · ready to order`)
-    hintEl.hidden = false
-    setCopy(hintEl, "Chỉnh số lượng rồi bấm Đặt món.", "Adjust quantities and select Place order.")
-  } catch {
-    orderContext = null
-    hintEl.hidden = false
-    setCopy(hintEl, "Giỏ vẫn giữ món, nhưng chỉ đặt được sau khi staff check-in (xem Đặt bàn).", "Your cart is saved. You can place your order after staff check-in.")
-  }
-}
-
-await loadContext()
 render()
+bindOrderContext(hintEl, contextRetry, {
+  waiting: ['Giỏ vẫn giữ món. Hãy báo nhân viên nhận bàn để đặt món.', 'Your cart is saved. You can place your order after staff check-in.'],
+  onReady(context) {
+    orderContext = context
+    placeBtn.disabled = false
+    setCopy(subEl, `Bàn ${context.tableCode} · sẵn sàng đặt`, `Table ${context.tableCode} · ready to order`)
+    return ['Chỉnh số lượng rồi bấm Đặt món.', 'Adjust quantities and select Place order.']
+  },
+})
