@@ -34,7 +34,7 @@ let orderContext = null
 /** Khách / ADMIN đã đăng nhập mới có Thêm giỏ, Đặt ngay; STAFF/KITCHEN chỉ xem. */
 const loggedIn = me != null && hasAnyRole(me, CART_ROLES)
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const stage = createMenuStage(stageEl, reducedMotion)
+const stage = createMenuStage(stageEl.querySelector('.menu-stage-visual'), reducedMotion)
 const nav = document.querySelector('#app-nav')
 const navSize = new ResizeObserver(() => {
   document.body.style.setProperty('--menu-top', `${nav.offsetHeight}px`)

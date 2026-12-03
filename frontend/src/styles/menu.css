@@ -153,10 +153,15 @@
   overflow: clip;
   aspect-ratio: 5 / 4;
   max-height: min(65svh, calc(100svh - var(--menu-offset) - 1rem));
+  touch-action: pan-y pinch-zoom;
+}
+
+.menu-stage-visual {
+  position: absolute;
+  inset: 0;
   background: var(--dining-dark);
   mask-image: var(--scene-edge-horizontal), var(--scene-edge-vertical), var(--scene-corners);
   mask-composite: intersect;
-  touch-action: pan-y pinch-zoom;
 }
 
 .menu-scene,
@@ -202,6 +207,7 @@
     max-height: none;
     aspect-ratio: auto;
     margin-top: 0;
+    background: var(--dining-grain), var(--dining-ivory);
     z-index: 2;
   }
   .menu-list { grid-row: 3; }

@@ -221,6 +221,14 @@ try {
   const stage = menu.locator('#menu-stage')
   const webglCanvas = stage.locator('.menu-transition')
   await stage.locator('.menu-scene canvas').waitFor()
+  const masks = await stage.evaluate((element) => ({
+    stickyMask: getComputedStyle(element).maskImage,
+    visualMask: getComputedStyle(element.querySelector('.menu-stage-visual')).maskImage,
+    backdrop: getComputedStyle(element).backgroundColor,
+  }))
+  assert.equal(masks.stickyMask, 'none')
+  assert.notEqual(masks.backdrop, 'rgba(0, 0, 0, 0)')
+  assert.notEqual(masks.visualMask, 'none')
   await filters.nth(1).press('Enter')
   await webglCanvas.waitFor()
   await stage.locator('[data-scene="1"] img').waitFor()
