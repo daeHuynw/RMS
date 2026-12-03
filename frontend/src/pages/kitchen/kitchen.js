@@ -10,6 +10,7 @@ import { escapeHtml, timeCopy } from '../../utils.js'
 await mountAppNav()
 
 const errorEl = document.querySelector('#error')
+const queueErrorEl = document.querySelector('#queue-error')
 const gridEl = document.querySelector('#ticket-grid')
 const wsStatusEl = document.querySelector('#ws-status')
 
@@ -18,10 +19,7 @@ const NEXT = {
   PREPARING: 'READY',
 }
 
-function showError(message) {
-  errorEl.hidden = false
-  showCopy(errorEl, message)
-}
+let latestQueueRequest = 0
 
 function render(tickets) {
   gridEl.innerHTML = ''
@@ -62,9 +60,18 @@ function render(tickets) {
   }
 }
 
-async function loadQueue() {
-  const tickets = await api('/kitchen/orders')
-  render(tickets)
+async function refreshQueue() {
+  const request = ++latestQueueRequest
+  try {
+    const tickets = await api('/kitchen/orders')
+    if (request !== latestQueueRequest) return
+    render(tickets)
+    queueErrorEl.hidden = true
+  } catch (err) {
+    if (request !== latestQueueRequest) return
+    showCopy(queueErrorEl, apiFeedback(err, ['Không tải được hàng đợi bếp', 'Could not load the kitchen queue']))
+    queueErrorEl.hidden = false
+  }
 }
 
 gridEl.addEventListener('click', async (event) => {
@@ -72,14 +79,16 @@ gridEl.addEventListener('click', async (event) => {
   const itemId = action?.dataset.item
   const next = action?.dataset.next
   if (!itemId || !next) return
+  errorEl.hidden = true
   try {
     await api(`/kitchen/order-items/${itemId}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status: next }),
     })
-    await loadQueue()
+    await refreshQueue()
   } catch (err) {
-    showError(apiFeedback(err, ["Cập nhật món thất bại", "Could not update the dish"]))
+    showCopy(errorEl, apiFeedback(err, ['Cập nhật món thất bại', 'Could not update the dish']))
+    errorEl.hidden = false
   }
 })
 
@@ -100,9 +109,8 @@ function connectRealtime() {
     reconnectDelay: 3000,
     onConnect: () => {
       setCopy(wsStatusEl, "Realtime: đã kết nối (/topic/kitchen/orders)", "Live updates connected")
-      client.subscribe('/topic/kitchen/orders', () => {
-        void loadQueue().catch((err) => showError(apiFeedback(err, ["Reload thất bại", "Could not refresh the kitchen queue"])))
-      })
+      client.subscribe('/topic/kitchen/orders', refreshQueue)
+      void refreshQueue()
     },
     onStompError: () => {
       setCopy(wsStatusEl, "Realtime lỗi — đang thử lại…", "Live updates unavailable. Reconnecting…")
@@ -115,9 +123,5 @@ function connectRealtime() {
 }
 
 await requireKitchen()
-try {
-  await loadQueue()
-  connectRealtime()
-} catch (err) {
-  showError(apiFeedback(err, ["Không tải được hàng đợi bếp", "Could not load the kitchen queue"]))
-}
+void refreshQueue()
+connectRealtime()
