@@ -53,21 +53,23 @@
           </div>
 
           <div class="admin-panel">
-            <h2 data-en="Table list">Danh sách bàn</h2>
+            <h2 id="table-heading" data-en="Table list">Danh sách bàn</h2>
             <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
-            <table class="admin-table" id="table-table" hidden>
-              <thead>
-                <tr>
-                  <th data-en="Code">Mã</th>
-                  <th data-en="Seats">Chỗ</th>
-                  <th data-en="Area">Khu</th>
-                  <th data-en="Status">TT</th>
-                  <th>QR</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="table-body"></tbody>
-            </table>
+            <div class="admin-table-scroll" role="region" aria-labelledby="table-heading" tabindex="0">
+              <table class="admin-table" id="table-table" hidden>
+                <thead>
+                  <tr>
+                    <th data-en="Code">Mã</th>
+                    <th data-en="Seats">Chỗ</th>
+                    <th data-en="Area">Khu</th>
+                    <th data-en="Status">TT</th>
+                    <th>QR</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>

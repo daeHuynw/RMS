@@ -60,20 +60,22 @@
           </div>
 
           <div class="admin-panel">
-            <h2 data-en="List">Danh sách</h2>
+            <h2 id="table-heading" data-en="List">Danh sách</h2>
             <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
-            <table class="admin-table" id="discount-table" hidden>
-              <thead>
-                <tr>
-                  <th data-en="Code">Mã</th>
-                  <th data-en="Type">Loại</th>
-                  <th data-en="Redemptions">Dùng</th>
-                  <th data-en="Status">TT</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="discount-body"></tbody>
-            </table>
+            <div class="admin-table-scroll" role="region" aria-labelledby="table-heading" tabindex="0">
+              <table class="admin-table" id="discount-table" hidden>
+                <thead>
+                  <tr>
+                    <th data-en="Code">Mã</th>
+                    <th data-en="Type">Loại</th>
+                    <th data-en="Redemptions">Dùng</th>
+                    <th data-en="Status">TT</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="discount-body"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>

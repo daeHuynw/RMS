@@ -44,6 +44,7 @@
 .admin-shell {
   max-width: 64rem;
   width: 100%;
+  min-width: 0;
   margin: 24px auto;
 }
 
@@ -126,9 +127,21 @@
   }
 }
 
+.admin-panel {
+  min-width: 0;
+}
+
 .admin-panel h2 {
   margin: 0;
   font-size: 1.1rem;
+}
+
+.admin-table-scroll {
+  overflow-x: auto;
+}
+
+.admin-table-scroll:focus-visible {
+  outline: var(--focus-ring);
 }
 
 .admin-table {

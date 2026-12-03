@@ -12,25 +12,27 @@
       <section class="card admin-shell">
         <header class="admin-header">
           <div>
-            <h1 data-en="Audit log">Nhật ký hoạt động</h1>
+            <h1 id="audit-title" data-en="Audit log">Nhật ký hoạt động</h1>
             <p class="muted" data-en="Most recent 100 events">100 sự kiện gần nhất</p>
           </div>
           <nav class="admin-nav" id="admin-nav"></nav>
         </header>
         <p id="error" class="error" hidden></p>
         <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
-        <table class="admin-table" id="audit-table" hidden>
-          <thead>
-            <tr>
-              <th data-en="Time">Thời gian</th>
-              <th data-en="Actor">Người thực hiện</th>
-              <th data-en="Action">Thao tác</th>
-              <th data-en="Target">Đối tượng</th>
-              <th data-en="Details">Chi tiết</th>
-            </tr>
-          </thead>
-          <tbody id="audit-body"></tbody>
-        </table>
+        <div class="admin-table-scroll" role="region" aria-labelledby="audit-title" tabindex="0">
+          <table class="admin-table" id="audit-table" hidden>
+            <thead>
+              <tr>
+                <th data-en="Time">Thời gian</th>
+                <th data-en="Actor">Người thực hiện</th>
+                <th data-en="Action">Thao tác</th>
+                <th data-en="Target">Đối tượng</th>
+                <th data-en="Details">Chi tiết</th>
+              </tr>
+            </thead>
+            <tbody id="audit-body"></tbody>
+          </table>
+        </div>
       </section>
     </main>
     <script type="module" src="/src/pages/admin/audit.js"></script>
