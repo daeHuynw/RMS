@@ -65,8 +65,8 @@
 .home-page:not(.home-ops-page) {
   --home-gutter: clamp(1.25rem, 7vw, 8rem);
   --home-dark: #1e1314;
-  --home-burgundy: #4c161e;
-  --home-ivory: #f7f1e7;
+  --home-burgundy: var(--dining-wine);
+  --home-ivory: var(--dining-ivory);
 }
 
 .home-page:not(.home-ops-page) .home {
@@ -308,7 +308,7 @@
 }
 
 .home-intro.home-scene-ready:not(.curtain-open) .home-intro-art::after { transform: skewX(-15deg); }
-.home-intro.curtain-open .home-intro-art::after { transition: transform 2.2s var(--ease-inout); }
+.home-intro.curtain-open .home-intro-art::after { transition: transform 3s var(--ease-inout); }
 
 .home-intro-copy,
 .home-chapter-copy,
@@ -338,7 +338,9 @@
 }
 
 .home-intro.home-scene-ready:not(.curtain-open) .home-intro-copy::before { transform: translateX(100%); }
-.home-intro.curtain-open .home-intro-copy::before { transition: transform .5s var(--ease-inout); }
+.home-intro.curtain-open .home-intro-copy::before {
+  transition: transform var(--dining-panel-duration) var(--ease-inout);
+}
 .home-intro .home-intro-copy p { --reveal-delay: 900ms; }
 .home-intro .home-intro-copy .home-link { --reveal-delay: 1080ms; }
 
@@ -506,7 +508,7 @@
   box-shadow: none;
 }
 .customer-theme .home-field :is(input, textarea):focus-visible {
-  outline: 1px dashed #797068;
+  outline: 2px solid var(--home-burgundy);
   outline-offset: 3px;
 }
 .home-field-border {

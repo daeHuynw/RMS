@@ -2,6 +2,7 @@
   --dining-wine: #4c161e;
   --dining-gutter: clamp(1.25rem, 5vw, 5.5rem);
   --dining-header-height: 68px;
+  --dining-panel-duration: 500ms;
 }
 
 .dining-page .app-nav-dining {
@@ -89,7 +90,7 @@
   color: var(--dining-ivory);
   opacity: 0;
   visibility: hidden;
-  transition: opacity .5s ease-in-out, visibility .5s;
+  transition: opacity var(--dining-panel-duration) ease-in-out, visibility var(--dining-panel-duration);
 }
 
 .app-nav-dining .app-nav-panel::before {
@@ -100,7 +101,7 @@
   background: linear-gradient(150deg, var(--dining-wine), #391017);
   transform: translateX(100%) skewX(-10deg);
   transform-origin: left bottom;
-  transition: transform .5s var(--ease-inout);
+  transition: transform var(--dining-panel-duration) var(--ease-inout);
   pointer-events: none;
 }
 
@@ -108,12 +109,12 @@
   display: grid;
   opacity: 1;
   visibility: visible;
-  transition: opacity .5s ease-in-out;
+  transition: opacity var(--dining-panel-duration) ease-in-out;
 }
 
 .app-nav-dining.is-open .app-nav-panel::before {
   transform: skewX(-10deg);
-  transition-delay: .5s;
+  transition-delay: var(--dining-panel-duration);
 }
 
 .app-nav-dining :is(.app-nav-links, .app-nav-auth) {
@@ -137,10 +138,17 @@
   opacity: 1;
   transform: none;
   animation: none;
-  transition-delay: calc(700ms + var(--n, 0) * 160ms), calc(700ms + var(--n, 0) * 160ms), 0s;
+  --link-delay: calc(var(--group-delay, 700ms) + var(--n, 0) * 80ms);
+  transition-delay: var(--link-delay), var(--link-delay), 0s;
 }
 
-.app-nav-dining.is-open .app-nav-auth { --n: 2; }
+.app-nav-dining .app-nav-auth {
+  --group-delay: 900ms;
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: clamp(1rem, 2vw, 2rem);
+}
+.app-nav-dining .app-nav-auth > :nth-child(2) { --n: 1; }
+.app-nav-dining .app-nav-auth > :nth-child(3) { --n: 2; }
 .app-nav-dining.is-open .app-nav-panel :focus-visible { transition-delay: 0s; transition-duration: 0s; }
 
 .app-nav-dining .app-nav-link {
@@ -175,6 +183,7 @@
     padding-inline-start: max(var(--dining-gutter), 21vw);
   }
   .app-nav-dining .app-nav-panel::before { inset-inline-start: -18%; }
+  .app-nav-dining .app-nav-auth { border-inline-start: 0; padding-inline-start: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

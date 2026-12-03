@@ -142,7 +142,8 @@
 }
 
 .dining-menu-page .menu-shell {
-  width: min(100%, 68rem);
+  width: min(100%, 90rem);
+  max-width: none;
   margin: 0 auto;
   padding: clamp(3.5rem, 8vw, 8rem) var(--dining-gutter);
   box-sizing: border-box;
@@ -158,7 +159,7 @@
 
 .dining-menu-page .menu-filters {
   gap: .25rem clamp(1rem, 4vw, 2.5rem);
-  margin-top: 2.5rem;
+  margin-top: 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -178,7 +179,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 2px;
-  background: var(--wine);
+  background: var(--sand-2);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--t-fast) var(--ease-out);
@@ -190,6 +191,70 @@
 
 .dining-menu-page .menu-list { margin-top: .75rem; }
 .dining-menu-page .menu-item { background: transparent; }
+
+.menu-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: start;
+  gap: clamp(2rem, 6vw, 6rem);
+  margin-top: clamp(1.75rem, 4vw, 3.75rem);
+}
+
+.menu-stage {
+  position: sticky;
+  top: calc(var(--dining-header-height) + 1rem);
+  isolation: isolate;
+  overflow: clip;
+  aspect-ratio: 6 / 5;
+  max-height: 66svh;
+  background: var(--dining-dark);
+  touch-action: pan-y pinch-zoom;
+}
+
+.menu-scene,
+.menu-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.menu-scene {
+  --scene-light: #543635;
+  --scene-dark: #261a19;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 10px, rgb(255 255 255 / .025) 10px 11px),
+    radial-gradient(ellipse at 65% 40%, var(--scene-light), var(--scene-dark) 72%);
+}
+
+.menu-scene[data-tone="1"] { --scene-light: #81434b; --scene-dark: #35171e; }
+.menu-scene[data-tone="2"] { --scene-light: #8a684f; --scene-dark: #33231d; }
+.menu-scene[data-tone="3"] { --scene-light: #68664a; --scene-dark: #24251b; }
+
+.menu-scene::before {
+  content: "";
+  position: absolute;
+  inset: 15% 23%;
+  border: 1px solid rgb(240 215 180 / .43);
+  border-radius: 54% 54% 48% 48%;
+  box-shadow: 0 0 0 1.25rem rgb(238 213 184 / .045);
+  transform: rotate(-16deg);
+}
+
+.menu-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.menu-stage canvas { z-index: 1; pointer-events: none; }
+
+@media (max-width: 999px) {
+  .menu-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .menu-stage { position: relative; top: auto; grid-row: 1; max-height: 42svh; aspect-ratio: 16 / 9; }
+}
 
 @media (max-width: 460px) {
   .customer-theme .menu-item {
