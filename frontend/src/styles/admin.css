@@ -2,6 +2,23 @@
   align-items: flex-start;
 }
 
+body:not(.customer-theme) :is(.admin-page, .staff-page, .kitchen-page) {
+  --line: #e6dbce;
+  background: var(--cream);
+}
+
+body:not(.customer-theme) :is(.admin-header, .staff-header, .kitchen-header) {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+body:not(.customer-theme) :is(.admin-header, .staff-header, .kitchen-header) h1 {
+  font: 600 clamp(1.75rem, 4vw, 2.4rem)/1.1 "Cormorant Garamond", "Times New Roman", serif;
+  color: var(--wine);
+}
+
+body:not(.customer-theme) .admin-table :is(th, td) { border-color: var(--line); }
+
 .admin-nav a.active {
   font-weight: 700;
   text-decoration: underline;
