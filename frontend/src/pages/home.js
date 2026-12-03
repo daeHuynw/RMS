@@ -1,7 +1,7 @@
 import { mountAppNav } from '../nav.js'
 import { hasAnyRole } from '../auth.js'
 import { onLanguageChange } from '../i18n.js'
-import { setCopy, showCopy, translated } from '../localize.js'
+import { showCopy, translated } from '../localize.js'
 import { statusText } from '../status.js'
 import { escapeHtml } from '../utils.js'
 import { reveal } from '../effects.js'
@@ -120,11 +120,6 @@ if (isOps) {
   subEl.classList.remove('rise')
 }
 
-const account = document.querySelector('#home-account')
-if (me && !isOps) {
-  account.href = '/profile.html'
-  setCopy(account, 'Hồ sơ', 'Profile')
-}
 function renderHome() {
   if (isOps) {
     titleEl.textContent = translated(`Xin chào, ${me.fullName}`, `Welcome, ${me.fullName}`)
