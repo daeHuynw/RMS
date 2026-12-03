@@ -5,12 +5,12 @@ import { SERVER_UNREACHABLE, fetchMe, hasAnyRole, logoutAndRedirect, showPageErr
 import { cartCount, clearCart, onCartChange } from './cart.js'
 import { statusCopy } from './status.js'
 import { escapeHtml } from './utils.js'
-import { initDiningTransitions } from './dining-transition.js'
+import { initDiningTransitions, restoreDiningTransition } from './dining-transition.js'
 
 const LINKS = [
   { href: '/home.html', label: ['Trang chủ', 'Home'], roles: null },
   { href: '/menu.html', label: ['Thực đơn', 'Menu'], roles: null },
-  { href: '/reservations.html', label: ['Đặt bàn', 'Reserve a table'], roles: ['CUSTOMER', 'ADMIN'] },
+  { href: '/reservations.html', label: ['Đặt bàn', 'Reservation'], roles: ['CUSTOMER', 'ADMIN'] },
   { href: '/my-orders.html', label: ['Đơn của tôi', 'My orders'], roles: ['CUSTOMER', 'ADMIN'] },
   { href: '/profile.html', label: ['Hồ sơ', 'Profile'], roles: ['CUSTOMER', 'STAFF', 'KITCHEN', 'ADMIN'] },
   { href: '/staff/tables.html', label: ['Sơ đồ bàn', 'Floor plan'], roles: ['STAFF', 'ADMIN'] },
@@ -61,6 +61,7 @@ function render(me, failed, dining) {
   const path = window.location.pathname
   const navigation = visibleLinks(me)
   if (dining && !me && !failed) navigation.push(LINKS[2])
+  if (dining) navigation.push({ href: '/home.html#contact', label: ['Liên hệ', 'Contact Us'] })
   const links = navigation
     .map((link, i) => {
       const active = isActive(link.href, path) ? ' is-active' : ''
@@ -68,15 +69,16 @@ function render(me, failed, dining) {
     })
     .join('')
 
+  const cartInHeader = dining && path === '/menu.html'
   const cartBit = me && hasAnyRole(me, CART_ROLES)
-    ? `<a class="app-nav-cart" id="app-nav-cart" href="/cart.html"></a>`
+    ? `<a class="app-nav-cart${cartInHeader ? ' app-nav-cart-header' : ''}" id="app-nav-cart" href="/cart.html"></a>`
     : ''
 
   const logoutBtn = '<button type="button" class="app-nav-logout" id="app-nav-logout" data-en="Sign out">Đăng xuất</button>'
   let authBit
   if (me) {
     authBit = `<span class="app-nav-user">${escapeHtml(me.fullName)} · ${me.roles.map(statusCopy).join(', ')}</span>
-       ${cartBit}
+       ${cartInHeader ? '' : cartBit}
        ${logoutBtn}`
   } else if (failed) {
     authBit = `<span class="app-nav-user" data-en="Connection lost">Mất kết nối</span>${logoutBtn}`
@@ -92,6 +94,7 @@ function render(me, failed, dining) {
         <button type="button" lang="vi" data-language="vi">VI</button>
         <button type="button" lang="en" data-language="en">EN</button>
       </div>
+      ${cartInHeader ? cartBit : ''}
       <button type="button" class="app-nav-toggle" aria-expanded="false" aria-controls="app-nav-panel" aria-label="Mở menu điều hướng">
         <span class="app-nav-toggle-box" aria-hidden="true"><span></span><span></span></span>
       </button>
@@ -103,7 +106,8 @@ function render(me, failed, dining) {
   `
 }
 
-export async function mountAppNav() {
+export async function mountAppNav({ changeLanguage = setLanguage } = {}) {
+  restoreDiningTransition()
   let el = document.querySelector('#app-nav')
   if (!el) {
     el = document.createElement('nav')
@@ -125,7 +129,7 @@ export async function mountAppNav() {
   const dining = document.body.classList.contains('dining-page') && !operations
   el.classList.toggle('app-nav-dining', dining)
   el.innerHTML = render(me, failed, dining)
-  if (dining) initDiningTransitions()
+  if (!operations) initDiningTransitions()
   if (failed) {
     showPageError(SERVER_UNREACHABLE)
   }
@@ -171,7 +175,7 @@ export async function mountAppNav() {
     updateToggleLabel()
   }
   languageButtons.forEach((button) => {
-    button.addEventListener('click', () => setLanguage(button.dataset.language))
+    button.addEventListener('click', () => (dining ? changeLanguage : setLanguage)(button.dataset.language))
   })
   onLanguageChange(updateLanguageControls)
   updateLanguageControls()
@@ -200,7 +204,18 @@ export async function mountAppNav() {
     }
   })
   panel.addEventListener('click', (e) => {
-    if (!dining && e.target.closest('a')) setOpen(false)
+    const link = e.target.closest('a')
+    if (!link || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    if (!dining) {
+      setOpen(false)
+    } else if (link.pathname === location.pathname) {
+      setOpen(false)
+      if (link.hash) return
+      e.preventDefault()
+      if (location.hash) history.replaceState(history.state, '', link.href)
+      scrollTo({ top: 0 })
+      toggle.focus()
+    }
   })
   addEventListener('keydown', (e) => {
     if (!el.classList.contains('is-open')) return
@@ -209,7 +224,9 @@ export async function mountAppNav() {
       toggle.focus()
     }
     if (e.key === 'Tab') {
-      const controls = [...el.querySelectorAll('a[href], button')].filter((node) => node.getClientRects().length)
+      const controls = [...el.querySelectorAll('a[href], button')].filter((node) => (
+        !node.closest('[inert]') && node.getClientRects().length && getComputedStyle(node).visibility === 'visible'
+      ))
       const first = controls[0]
       const last = controls.at(-1)
       if ((e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {

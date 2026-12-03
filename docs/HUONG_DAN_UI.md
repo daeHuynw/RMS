@@ -17,9 +17,11 @@ mvn spring-boot:run
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
+
+Nếu PowerShell chặn `npm.ps1`, dùng `npm.cmd` trong các lệnh npm.
 
 ```text
 Trình duyệt  →  http://127.0.0.1:5173
@@ -31,7 +33,19 @@ Trình duyệt  →  http://127.0.0.1:5173
               Backend cổng 8080  →  MySQL
 ```
 
-Đăng nhập xong vào `home.html`. Backend phải đang chạy: `http://127.0.0.1:5173`.
+Đăng nhập xong vào `home.html`. Vite phục vụ giao diện trên cổng 5173 và chuyển yêu cầu đến backend trên cổng 8080.
+
+## Kiểm tra hiệu ứng sau khi clone
+
+Mở [trang chủ](http://127.0.0.1:5173/home.html) rồi dùng nút menu để sang Thực đơn. Đường dẫn `/` mở trang đăng nhập. Trong Thực đơn, đổi danh mục để kiểm tra hiệu ứng của danh sách món.
+
+Để so với bản build, chạy `npm run build` rồi `npm exec -- vite preview --host 127.0.0.1` trong thư mục `frontend`. Mở `/home.html` tại địa chỉ Vite in ra, mặc định là cổng 4173. Hiệu ứng chữ, menu phủ và chuyển trang tuân theo tùy chọn giảm chuyển động của trình duyệt.
+
+Để xem hiệu ứng trên Windows 11, bật **Animation effects** trong **Settings → Accessibility → Visual effects**, rồi tải lại Home. [Hướng dẫn của Microsoft](https://support.microsoft.com/en-us/accessibility/windows/make-it-easier-to-focus-on-tasks)
+
+Chạy `node tests/dining-motion.mjs` từ thư mục `frontend` để kiểm tra ở 1440, 390 và 320 px. Bài kiểm tra dùng Playwright Core và dữ liệu API mẫu. Đặt `RMS_TEST_BASE` nếu cần kiểm tra cổng khác, `RMS_PLAYWRIGHT_MODULE` nếu Playwright Core được cài ngoài repo và `RMS_CHROME_PATH` để dùng Chrome trên máy.
+
+Khi chạy `tests/service-flow.mjs` trên cơ sở dữ liệu thử nghiệm, có thể đặt `RMS_TEST_TABLE_CODE` thành mã một bàn trống dành riêng cho lượt kiểm tra.
 
 ## Luồng khách (không QR)
 

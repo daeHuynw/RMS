@@ -1,6 +1,7 @@
 import { onLanguageChange } from './i18n.js'
 
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const revealTargets = '[data-split], .rise, [data-reveal]'
 
 export function splitText(el) {
   if (!el) return
@@ -47,7 +48,8 @@ const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver
 
 export function reveal(root = document) {
   root.querySelectorAll('[data-split]').forEach(splitText)
-  root.querySelectorAll('[data-split], .rise, [data-reveal]').forEach((el) => {
+  root.querySelectorAll(revealTargets).forEach((el) => {
+    if (el.closest('[data-home-scene]')) return
     if (el.classList.contains('is-in')) return
     if (motion.matches || !io) {
       el.classList.add('is-in')
@@ -69,6 +71,14 @@ export function initToTop() {
 
 reveal()
 initToTop()
+motion.addEventListener('change', () => {
+  if (!motion.matches) {
+    document.querySelectorAll(revealTargets).forEach((el) => {
+      if (!el.closest('[data-home-scene]')) el.classList.remove('is-in', 'reveal-complete')
+    })
+  }
+  reveal()
+})
 onLanguageChange(() => {
   document.querySelectorAll('[data-split].is-in').forEach((heading) => heading.classList.add('reveal-complete'))
   queueMicrotask(() => reveal())

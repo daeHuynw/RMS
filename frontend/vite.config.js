@@ -1,10 +1,39 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
+import { diningTransitionKey, isDiningPath } from './src/dining-transition.js'
 
 const backend = process.env.RMS_VITE_BACKEND || 'http://127.0.0.1:8080'
 
 // Vite phục vụ HTML/CSS/JS và chuyển /api + /ws sang backend cổng 8080.
 export default defineConfig({
+  plugins: [{
+    name: 'rms-dining-arrival',
+    transformIndexHtml(_html, { path }) {
+      if (!isDiningPath(path)) return
+      return [
+        {
+          tag: 'style',
+          injectTo: 'head-prepend',
+          children: `html.dining-arrival-pending::before {
+            content: "RMS"; position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+            background: #201416; color: #f7f1e7; pointer-events: none;
+            font: 600 clamp(1.8rem, 4vw, 2.9rem)/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .16em;
+          }`,
+        },
+        {
+          tag: 'script',
+          injectTo: 'head-prepend',
+          children: `try {
+            if (sessionStorage.getItem(${JSON.stringify(diningTransitionKey)}) === location.href &&
+                !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              document.documentElement.classList.add('dining-arrival-pending');
+              setTimeout(() => document.documentElement.classList.remove('dining-arrival-pending'), 2000);
+            }
+          } catch {}`,
+        },
+      ]
+    },
+  }],
   server: {
     port: 5173,
     proxy: {

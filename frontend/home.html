@@ -11,37 +11,95 @@
   <body class="customer-theme dining-page home-page">
     <main class="home">
       <section class="home-hero" data-nav-tone="light-ink">
-        <h1 id="home-title" class="home-title">RMS</h1>
-        <p id="home-sub" class="home-sub">Một bàn ăn, một dịp để gặp nhau</p>
-        <div id="home-cta" class="home-cta rise"></div>
+        <h1 id="home-title" class="home-title" data-split>RMS</h1>
+        <p id="home-sub" class="home-sub rise" data-en="A table for good food and good company.">Một bữa ngon, một dịp ngồi lại bên nhau.</p>
+        <div id="home-cta" class="home-cta rise">
+          <a class="home-link home-primary-link" href="/reservations.html" data-en="Reservation">Đặt bàn</a>
+          <a class="home-link" href="/menu.html" data-en="View the Menu">Xem thực đơn</a>
+        </div>
+        <nav class="home-shortcuts" aria-label="Lối tắt" data-en-label="Quick links" data-guest-home>
+          <a href="/reservations.html" aria-label="Đặt bàn" data-en-label="Reservation">
+            <span class="home-shortcut-icon home-icon-calendar" aria-hidden="true"></span>
+          </a>
+          <a href="#contact" aria-label="Liên hệ" data-en-label="Contact Us">
+            <span class="home-shortcut-icon home-icon-mail" aria-hidden="true"></span>
+          </a>
+        </nav>
         <a class="home-scrollcue" href="#experience" data-guest-home>
           <span data-en="Explore">Khám phá</span><span aria-hidden="true">↓</span>
         </a>
       </section>
-      <section class="home-intro home-chapter" id="experience" data-guest-home>
+      <section class="home-intro home-chapter" id="experience" tabindex="-1" data-home-scene data-guest-home>
         <div class="home-intro-art" aria-hidden="true"></div>
         <div class="home-intro-copy" data-reveal>
-          <h2 class="home-section-title" data-split data-en="Around the table">Quanh bàn ăn</h2>
-          <p class="rise" data-en="A meal begins with a table and something to share. Browse the menu and choose what you’d like to try.">Một bữa ăn bắt đầu từ một chiếc bàn và món ngon để chia sẻ. Hãy xem thực đơn và chọn món bạn muốn thử.</p>
-          <a class="home-link rise" href="/menu.html" data-en="Discover the menu">Khám phá thực đơn</a>
+          <h2 class="home-section-title" data-split data-en="Around the Table">Quanh bàn ăn</h2>
+          <p class="rise" data-en="Take your time over a good meal and a conversation worth staying for.">Thong thả thưởng thức bữa ăn, chuyện trò thêm đôi câu.</p>
+          <a class="home-link rise" href="/menu.html" data-en="Explore the Menu">Mời xem thực đơn</a>
         </div>
       </section>
-      <section class="home-chapter home-menu-chapter" data-guest-home>
+      <section class="home-chapter home-menu-chapter" data-home-scene data-guest-home>
         <div class="home-chapter-copy">
-          <h2 class="home-section-title" data-split data-en="The menu">Thực đơn</h2>
-          <p class="rise" data-en="Browse the dishes and decide what you’d like to try. Order once you’re seated.">Xem các món và chọn món bạn muốn thử. Bạn có thể gọi món khi đã nhận bàn.</p>
-          <a class="home-link rise" href="/menu.html" data-en="View the menu">Xem thực đơn</a>
+          <h2 class="home-section-title" data-split data-en="The Menu">Thực đơn</h2>
+          <p class="rise" data-en="Our menu is available to browse before your visit. Once seated, you may place your order here.">Mời bạn xem trước thực đơn. Khi đã ngồi vào bàn, bạn có thể chọn món ngay tại đây.</p>
+          <a class="home-link rise" href="/menu.html" data-en="View the Menu">Xem thực đơn</a>
         </div>
-        <div class="home-menu-art" aria-hidden="true"></div>
+        <div class="home-menu-art" aria-hidden="true">
+          <span class="home-fork"></span>
+          <span class="home-plate"></span>
+          <span class="home-knife"></span>
+        </div>
       </section>
-      <section class="home-chapter home-booking" data-guest-home>
-        <h2 class="home-section-title" data-split data-en="A table for you">Một bàn dành cho bạn</h2>
-        <p class="rise" data-en="Choose a date and time, enter your party size and send a reservation request.">Chọn ngày giờ, nhập số khách và gửi yêu cầu đặt bàn.</p>
-        <a class="home-link rise" href="/reservations.html" data-en="Reserve a table">Đặt bàn</a>
-        <details class="home-details rise">
-          <summary data-en="What happens after I book?">Sau khi đặt bàn thì sao?</summary>
-          <p data-en="You can track your request under My reservations. When you arrive, check in with staff to start ordering.">Bạn có thể theo dõi yêu cầu trong Đặt bàn của tôi. Khi đến, báo nhân viên nhận bàn để bắt đầu gọi món.</p>
-        </details>
+      <section class="home-chapter home-visit" data-home-scene data-guest-home>
+        <h2 class="home-section-title" data-split data-en="Before Your Visit">Trước khi đến</h2>
+        <div class="home-questions rise">
+          <details class="home-details">
+            <summary data-en="How will I know when my reservation is confirmed?">Làm sao biết bàn đã được xác nhận?</summary>
+            <p data-en="You can check the status of your request under My Reservations. Once your table is confirmed, the status will be updated there.">Bạn có thể xem tình trạng đặt bàn trong mục Đặt bàn của tôi. Khi bàn được xác nhận, thông tin sẽ cập nhật ở đó.</p>
+          </details>
+          <details class="home-details">
+            <summary data-en="May I include a note with my reservation?">Tôi có thể gửi lời nhắn khi đặt bàn không?</summary>
+            <p data-en="Yes. Add your note before submitting your reservation, and it will be included with your request.">Có. Bạn có thể viết lời nhắn vào ô Ghi chú trước khi gửi yêu cầu đặt bàn.</p>
+          </details>
+          <details class="home-details">
+            <summary data-en="How do I place an order when I arrive?">Khi đến nơi, tôi gọi món thế nào?</summary>
+            <p data-en="Let a member of our team know when you arrive. Once they have checked you in, you can order from the menu.">Khi tới, bạn báo với nhân viên để nhận bàn. Sau đó, bạn có thể mở thực đơn và gọi món.</p>
+          </details>
+        </div>
+      </section>
+      <section class="home-contact" id="contact" tabindex="-1" aria-labelledby="contact-title" data-home-scene data-guest-home>
+        <header>
+          <h2 class="home-section-title" id="contact-title" data-split data-en="Contact Us">Liên hệ</h2>
+        </header>
+        <form class="home-contact-form" id="home-contact-form" method="post">
+          <p class="home-contact-note" data-en="Let us know when you would like to dine and how many guests will be joining you.">Bạn muốn ghé lúc nào và đi cùng bao nhiêu người? Hãy cho chúng tôi biết để tìm bàn phù hợp.</p>
+          <label for="contact-date">
+            <span data-en="Date of Visit">Ngày đến</span>
+            <span class="home-field"><input id="contact-date" name="date" type="date" required /><span class="home-field-border" aria-hidden="true"></span></span>
+          </label>
+          <div class="home-contact-hours">
+            <label for="contact-start">
+              <span data-en="Start Time">Giờ bắt đầu</span>
+              <span class="home-field"><input id="contact-start" name="startTime" type="time" required /><span class="home-field-border" aria-hidden="true"></span></span>
+            </label>
+            <label for="contact-end">
+              <span data-en="End Time">Giờ kết thúc</span>
+              <span class="home-field"><input id="contact-end" name="endTime" type="time" required /><span class="home-field-border" aria-hidden="true"></span></span>
+            </label>
+          </div>
+          <label for="contact-guests">
+            <span data-en="Number of Guests">Số khách</span>
+            <span class="home-field"><input id="contact-guests" name="guestCount" type="number" min="1" max="2147483647" value="2" required /><span class="home-field-border" aria-hidden="true"></span></span>
+          </label>
+          <label for="contact-notes">
+            <span data-en="Notes for Our Team">Ghi chú</span>
+            <span class="home-field"><textarea id="contact-notes" name="specialRequest" maxlength="500" rows="3"></textarea><span class="home-field-border" aria-hidden="true"></span></span>
+          </label>
+          <p class="error" id="home-contact-error" role="alert" hidden></p>
+          <button type="submit" class="home-contact-button" aria-label="Tìm bàn" data-en-label="Find a Table">
+            <span class="home-contact-button-label" aria-hidden="true" data-en="Find a Table">Tìm bàn</span>
+            <span class="home-contact-button-letters" aria-hidden="true"></span>
+          </button>
+        </form>
       </section>
       <section class="home-rooms" data-ops-home hidden>
         <header class="home-rooms-head">
@@ -50,13 +108,15 @@
         <div id="home-grid" class="home-grid"></div>
       </section>
     </main>
-    <footer class="home-footer" data-guest-home data-nav-tone="light-ink">
-      <a class="home-footer-brand" href="/home.html" aria-label="RMS">RMS</a>
+    <footer class="home-footer" data-guest-home>
+      <a class="home-link home-footer-booking" href="/reservations.html" data-en="Reservation">Đặt bàn</a>
       <nav aria-label="Liên kết cuối trang" data-en-label="Footer links">
+        <a href="/home.html" data-en="Home">Trang chủ</a>
         <a href="/menu.html" data-en="Menu">Thực đơn</a>
-        <a href="/reservations.html" data-en="Reserve a table">Đặt bàn</a>
+        <a href="#contact" data-en="Contact Us">Liên hệ</a>
         <a id="home-account" href="/" data-en="Sign in">Đăng nhập</a>
       </nav>
+      <a class="home-footer-brand" href="/home.html" aria-label="RMS">RMS</a>
     </footer>
     <button type="button" class="to-top" aria-label="Lên đầu trang" data-en-label="Back to top">↑</button>
     <script type="module" src="/src/pages/home.js"></script>

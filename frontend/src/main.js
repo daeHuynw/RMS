@@ -3,15 +3,17 @@ import { showCopy } from './localize.js'
 import { api, saveTokens, clearTokens, accessToken } from './api.js'
 import { fetchMe, hasAnyRole, homePathFor } from './auth.js'
 import { mountAppNav } from './nav.js'
+import { HOME_RESERVATION_PATH, isHomeReservation } from './pages/reservations/reservation-entry.js'
 
 const form = document.querySelector('#login-form')
 const error = document.querySelector('#error')
 
 function destination(user) {
   const target = new URLSearchParams(window.location.search).get('next')
-  return target === 'reservations' && hasAnyRole(user, ['CUSTOMER', 'ADMIN'])
-    ? '/reservations.html'
-    : homePathFor(user)
+  if (target === 'reservations' && hasAnyRole(user, ['CUSTOMER', 'ADMIN'])) {
+    return isHomeReservation() ? HOME_RESERVATION_PATH : '/reservations.html'
+  }
+  return homePathFor(user)
 }
 
 const me = await mountAppNav()

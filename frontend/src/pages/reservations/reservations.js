@@ -5,6 +5,7 @@ import { api } from '../../api.js'
 import { requireCustomer } from '../auth/requireCustomer.js'
 import { mountAppNav } from '../../nav.js'
 import { escapeHtml, dateTimeCopy } from '../../utils.js'
+import { isHomeReservation, takeReservationDraft } from './reservation-entry.js'
 import '../../effects.js'
 
 await mountAppNav()
@@ -12,11 +13,15 @@ await mountAppNav()
 const errorEl = document.querySelector('#error')
 const okEl = document.querySelector('#ok')
 const searchForm = document.querySelector('#search-form')
+const searchButton = searchForm.querySelector('button[type="submit"]')
 const availabilityEl = document.querySelector('#availability')
 const mineList = document.querySelector('#mine-list')
 const loadingEl = document.querySelector('#loading')
 
-let me = null
+let activeSearch = null
+
+const fromHome = isHomeReservation()
+await requireCustomer({ loginRedirect: fromHome ? '/?next=reservations&from=home' : '/?next=reservations' })
 
 function flash(message, isError) {
   errorEl.hidden = !isError
@@ -27,6 +32,12 @@ function flash(message, isError) {
 function toIso(localValue) {
   // datetime-local → treat as local wall time
   return new Date(localValue).toISOString()
+}
+
+function clearAvailability() {
+  activeSearch = null
+  availabilityEl.hidden = true
+  availabilityEl.replaceChildren()
 }
 
 async function loadMine() {
@@ -56,16 +67,28 @@ async function loadMine() {
   }
 }
 
+searchForm.addEventListener('input', (event) => {
+  if (event.target !== searchForm.specialRequest) clearAvailability()
+})
 searchForm.addEventListener('submit', async (event) => {
   event.preventDefault()
-  const start = toIso(searchForm.start.value)
-  const end = toIso(searchForm.end.value)
-  const guestCount = Number(searchForm.guestCount.value)
+  if (searchButton.disabled) return
+  clearAvailability()
+  errorEl.hidden = true
+  okEl.hidden = true
+
+  const search = {
+    start: toIso(searchForm.start.value),
+    end: toIso(searchForm.end.value),
+    guestCount: Number(searchForm.guestCount.value),
+  }
+  activeSearch = search
   try {
+    const { start, end, guestCount } = search
     const q = new URLSearchParams({ start, end, guestCount: String(guestCount) })
     const tables = await api(`/tables/availability?${q}`)
+    if (activeSearch !== search) return
     availabilityEl.hidden = false
-    availabilityEl.innerHTML = ''
     if (!tables.length) {
       availabilityEl.innerHTML = '<p class="muted" data-en="No matching tables are available.">Không còn bàn phù hợp.</p>'
       return
@@ -82,34 +105,39 @@ searchForm.addEventListener('submit', async (event) => {
       `
       availabilityEl.append(row)
     }
-    availabilityEl.dataset.start = start
-    availabilityEl.dataset.end = end
-    availabilityEl.dataset.guestCount = String(guestCount)
-    availabilityEl.dataset.note = searchForm.specialRequest.value.trim()
   } catch (err) {
+    if (activeSearch !== search) return
+    clearAvailability()
     flash(apiFeedback(err, ["Không tìm được bàn", "Could not find available tables"]), true)
   }
 })
 
 availabilityEl.addEventListener('click', async (event) => {
-  const tableId = event.target.getAttribute?.('data-book')
-  if (!tableId) return
+  const button = event.target.closest('button[data-book]')
+  const search = activeSearch
+  if (!button || !search || searchButton.disabled) return
+  const bookButtons = availabilityEl.querySelectorAll('button[data-book]')
+  searchButton.disabled = true
+  bookButtons.forEach((element) => { element.disabled = true })
   try {
     await api('/reservations', {
       method: 'POST',
       body: JSON.stringify({
-        tableId: Number(tableId),
-        start: availabilityEl.dataset.start,
-        end: availabilityEl.dataset.end,
-        guestCount: Number(availabilityEl.dataset.guestCount),
-        specialRequest: availabilityEl.dataset.note || null,
+        ...search,
+        tableId: Number(button.dataset.book),
+        specialRequest: searchForm.specialRequest.value.trim() || null,
       }),
     })
+    clearAvailability()
     flash(["Đã gửi yêu cầu đặt bàn (PENDING)", "Reservation requested. Awaiting confirmation."], false)
-    await loadMine()
   } catch (err) {
     flash(apiFeedback(err, ["Đặt bàn thất bại", "Could not reserve the table"]), true)
+    return
+  } finally {
+    searchButton.disabled = false
+    bookButtons.forEach((element) => { element.disabled = false })
   }
+  await refreshMine()
 })
 
 mineList.addEventListener('click', async (event) => {
@@ -124,10 +152,23 @@ mineList.addEventListener('click', async (event) => {
   }
 })
 
-me = await requireCustomer({ loginRedirect: '/?next=reservations' })
-try {
-  await loadMine()
-} catch (err) {
-  loadingEl.hidden = true
-  flash(apiFeedback(err, ['Không tải được danh sách đặt bàn.', 'Could not load your reservations.']), true)
+async function refreshMine() {
+  try {
+    await loadMine()
+  } catch (err) {
+    loadingEl.hidden = true
+    flash(apiFeedback(err, ['Không tải được danh sách đặt bàn.', 'Could not load your reservations.']), true)
+  }
 }
+
+if (fromHome) {
+  const draft = takeReservationDraft()
+  if (draft) {
+    for (const field of ['start', 'end', 'guestCount', 'specialRequest']) {
+      searchForm.elements[field].value = draft[field] ?? ''
+    }
+    searchForm.requestSubmit()
+  }
+}
+
+await refreshMine()

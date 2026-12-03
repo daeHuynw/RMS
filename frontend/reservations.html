@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title data-en="Reserve a table — RMS">Đặt bàn — RMS</title>
+    <title data-en="Reservation — RMS">Đặt bàn — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/dining.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
@@ -14,7 +14,7 @@
       <section class="card admin-shell">
         <header class="admin-header">
           <div>
-            <h1 data-split data-en="Reserve a table">Đặt bàn</h1>
+            <h1 data-split data-en="Reservation">Đặt bàn</h1>
             <p class="muted" data-en="Choose a time and an available table.">Chọn giờ và bàn còn trống.</p>
           </div>
           <nav class="admin-nav">
@@ -24,8 +24,8 @@
           </nav>
         </header>
 
-        <p id="error" class="error" hidden></p>
-        <p id="ok" class="ok" hidden></p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <p id="ok" class="ok" role="status" hidden></p>
 
         <div class="admin-grid admin-grid-2">
           <div class="admin-panel reservation-search">

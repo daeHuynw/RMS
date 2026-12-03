@@ -364,6 +364,8 @@ html.nav-locked { overflow: hidden; }
 }
 
 .customer-theme {
+  --dining-dark: #201416;
+  --dining-ivory: #f7f1e7;
   --paper: var(--cream);
   --surface: #fffdf9;
   --line: #e5d9cb;

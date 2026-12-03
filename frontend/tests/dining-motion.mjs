@@ -1,0 +1,267 @@
+import assert from 'node:assert/strict'
+
+const base = process.env.RMS_TEST_BASE || 'http://127.0.0.1:5173'
+const { chromium } = await import(process.env.RMS_PLAYWRIGHT_MODULE || 'playwright-core')
+const browser = await chromium.launch({
+  executablePath: process.env.RMS_CHROME_PATH,
+  ignoreDefaultArgs: ['--disable-back-forward-cache'],
+})
+const url = (path) => new URL(path, base).href
+const catalog = {
+  categories: [{ id: 1, name: 'Khai vị' }, { id: 2, name: 'Món chính' }],
+  items: [],
+}
+
+async function openPage(width) {
+  const page = await browser.newPage({
+    viewport: { width, height: width === 390 ? 844 : 900 },
+    reducedMotion: 'no-preference',
+  })
+  page.setDefaultTimeout(10000)
+  await page.route('**/api/v1/menu', (route) => route.fulfill({ json: catalog }))
+  await page.addInitScript(() => {
+    window.diningAnimations = []
+    document.addEventListener('animationstart', ({ animationName, target }) => {
+      if (animationName === 'dining-fade') window.diningAnimations.push(target.className)
+    })
+  })
+  return page
+}
+
+async function assertHeading(page, selector, delays = ['0.3s', '0.33s']) {
+  const letters = page.locator(selector).locator('.char')
+  await letters.first().waitFor()
+  assert.deepEqual(await letters.evaluateAll((elements) => elements.slice(0, 2).map((element) => {
+    const style = getComputedStyle(element)
+    return [style.animationName, style.animationDuration, style.animationDelay]
+  })), delays.map((delay) => ['char-in', '0.8s', delay]))
+}
+
+try {
+  for (const width of [1440, 390]) {
+    const page = await openPage(width)
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    const toggle = page.locator('.app-nav-toggle')
+    const panel = page.locator('#app-nav-panel')
+    const menuLink = panel.locator('a[href="/menu.html"]')
+
+    await page.goto(url('/'))
+    await page.locator('#login-form').waitFor()
+    await page.goto(url('/home.html'))
+    await assertHeading(page, '#home-title.is-in')
+    const intro = page.locator('#experience')
+    const brand = page.locator('.app-nav-brand')
+    assert.equal(await brand.evaluate((element) => element.inert), false)
+    await page.waitForFunction(() => !document.querySelector('#experience').classList.contains('is-in'))
+    const shortcuts = page.locator('.home-shortcuts')
+    assert.equal(await shortcuts.innerText(), '')
+    assert.equal(await shortcuts.getByRole('link', { name: 'Đặt bàn' }).evaluate((link) =>
+      Math.min(link.offsetWidth, link.offsetHeight) >= 44), true)
+    if (width < 1000) {
+      await page.evaluate(() => scrollTo(0, 50))
+      await page.waitForFunction(() => document.querySelector('.home-shortcuts').inert)
+      await page.evaluate(() => scrollTo(0, 0))
+      await page.waitForFunction(() => !document.querySelector('.home-shortcuts').inert)
+    }
+    await page.locator('#experience h2').scrollIntoViewIfNeeded()
+    await assertHeading(page, '#experience h2.is-in', ['0.5s', '0.53s'])
+    assert.equal(await intro.locator('.home-intro-copy').evaluate((element) =>
+      getComputedStyle(element, '::before').transitionDuration), '0.5s')
+    assert.equal(await brand.evaluate((element) => element.inert), true)
+    assert.equal(await intro.locator('.home-intro-art').evaluate((element) =>
+      getComputedStyle(element, '::after').transitionDuration), '2.2s')
+    await page.waitForFunction(() => document.querySelector('#experience').classList.contains('curtain-open'))
+
+    await page.evaluate(() => scrollTo(0, 0))
+    await page.waitForFunction(() => !document.querySelector('#experience').classList.contains('is-in'))
+    assert.equal(await intro.evaluate((element) => element.classList.contains('curtain-open')), true)
+    await page.waitForFunction(() => !document.querySelector('.app-nav-brand').inert)
+    await page.locator('#experience h2').scrollIntoViewIfNeeded()
+    await assertHeading(page, '#experience h2.is-in', ['0.5s', '0.53s'])
+
+    const scrollBefore = await page.evaluate(() => scrollY)
+    await page.locator('[data-language="en"]').click()
+    await page.waitForFunction(() => document.querySelector('#experience h2').ariaLabel === 'Around the Table')
+    assert.equal(await page.evaluate(() => scrollY), scrollBefore)
+
+    await toggle.click()
+    assert.deepEqual(await panel.evaluate((element) => ({
+      backdrop: getComputedStyle(element).transitionDuration,
+      panel: getComputedStyle(element, '::before').transitionDelay,
+      links: [...element.querySelectorAll('.app-nav-links a')].slice(0, 2)
+        .map((link) => getComputedStyle(link).transitionDelay.split(',')[0]),
+    })), { backdrop: '0.5s', panel: '0.5s', links: ['0.7s', '0.86s'] })
+    await page.keyboard.press('Tab')
+    assert.equal(await page.locator(':focus').getAttribute('href'), '/home.html')
+    await page.keyboard.press('Escape')
+    assert(await toggle.evaluate((element) => element === document.activeElement))
+    await panel.waitFor({ state: 'hidden' })
+    assert.equal(await page.evaluate(() => scrollY), scrollBefore)
+    assert(await intro.evaluate((element) => element.classList.contains('is-in')))
+
+    await toggle.click()
+    await panel.locator('a[href="/home.html#contact"]').click()
+    await page.waitForURL(url('/home.html#contact'))
+    await panel.waitFor({ state: 'hidden' })
+    await page.locator('.home-contact-form').waitFor()
+    await page.waitForFunction(() => document.querySelector('#contact').getBoundingClientRect().top <= 72)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+
+    await toggle.click()
+    await Promise.all([
+      page.locator('.dining-curtain-out').waitFor({ state: 'attached' }),
+      menuLink.click(),
+    ])
+    await page.waitForURL(url('/menu.html'))
+    await page.waitForFunction(() => window.diningAnimations.some((name) => name.includes('dining-curtain-in')))
+    await assertHeading(page, 'h1.is-in')
+    const filter = page.locator('#menu-filters button').nth(1)
+    await filter.click()
+    await page.locator('#menu-list').evaluate((list) => {
+      const animation = list.getAnimations()[0]
+      if (animation?.effect.getTiming().duration !== 500) throw new Error('Expected 500 ms category animation')
+      animation.pause()
+    })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForFunction(() => document.querySelector('#menu-list').getAnimations().length === 0)
+    await page.locator('h1 .char').first().waitFor({ state: 'detached' })
+    assert.equal(await page.locator('h1').innerText(), 'Menu')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await assertHeading(page, 'h1.is-in')
+
+    await page.goBack({ waitUntil: 'commit' })
+    await page.waitForURL(url('/home.html#contact'), { waitUntil: 'commit' })
+    await page.waitForFunction(() =>
+      document.querySelector('.app-nav-toggle')?.getAttribute('aria-expanded') === 'false'
+      && !document.querySelector('main').inert
+    )
+    assert.equal(await page.locator('.dining-curtain-out').count(), 0)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.locator('#home-title .char').first().waitFor({ state: 'detached' })
+    await toggle.click()
+    assert.equal(await panel.evaluate((element) => getComputedStyle(element).transitionDuration), '0s')
+    await menuLink.click()
+    await page.waitForURL(url('/menu.html'))
+    assert.deepEqual(await page.evaluate(() => window.diningAnimations), [])
+    assert.deepEqual(errors, [])
+    await page.close()
+    console.log(`${width}px: headings, overlay, transitions, language, Back, and reduced motion passed`)
+  }
+
+  const customer = await openPage(390)
+  await customer.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))
+  const accountRequested = Promise.withResolvers()
+  const releaseAccount = Promise.withResolvers()
+  await customer.route('**/api/v1/auth/me', async (route) => {
+    accountRequested.resolve()
+    await releaseAccount.promise
+    await route.fulfill({ json: { fullName: 'Motion test', roles: ['CUSTOMER'] } })
+  })
+  await customer.route('**/api/v1/reservations/my', (route) => route.fulfill({ json: [] }))
+  try {
+    await customer.goto(url('/home.html'), { waitUntil: 'domcontentloaded' })
+    await accountRequested.promise
+    await assertHeading(customer, '#home-title.is-in')
+  } finally {
+    releaseAccount.resolve()
+  }
+  await customer.locator('#home-cta a[href="/reservations.html"]').click()
+  await customer.waitForURL(url('/reservations.html'))
+  await customer.waitForFunction(() => window.diningAnimations.some((name) => name.includes('dining-curtain-in')))
+  await assertHeading(customer, 'h1.is-in')
+  console.log('The home heading animates during a pending account check, and booking keeps its arrival motion')
+  await customer.close()
+
+  const narrow = await openPage(320)
+  await narrow.goto(url('/home.html'))
+  const question = narrow.locator('.home-details').first()
+  await question.locator('summary').scrollIntoViewIfNeeded()
+  await question.locator('summary').focus()
+  await narrow.keyboard.press('Enter')
+  assert.equal(await question.evaluate((item) => item.open), true)
+  await narrow.locator('[data-language="en"]').evaluate((button) => {
+    button.click()
+    document.querySelector('[data-language="vi"]').click()
+    button.click()
+  })
+  await narrow.waitForFunction(() => document.documentElement.lang === 'en')
+  assert.equal(await question.evaluate((item) => item.open), true)
+  const notes = narrow.locator('#contact-notes')
+  await narrow.locator('#contact').evaluate((section) => section.scrollIntoView())
+  await narrow.waitForFunction(() => document.querySelector('#contact').classList.contains('is-in'))
+  assert.deepEqual(await narrow.locator('.home-contact-form').evaluate((form) => {
+    const style = getComputedStyle(form)
+    return [style.animationName, style.animationDuration, style.animationDelay]
+  }), ['contact-rise', '0.7s', '0.7s'])
+  await notes.focus()
+  assert.equal(await notes.locator('+ .home-field-border').evaluate((border) =>
+    getComputedStyle(border).animationName), 'trace-field')
+  const initialHeight = (await notes.boundingBox()).height
+  await notes.fill('Vui lòng cho tôi gửi lời nhắn.\n'.repeat(12))
+  assert((await notes.boundingBox()).height > initialHeight)
+  await narrow.locator('[data-language="vi"]').click()
+  await narrow.waitForFunction(() => document.documentElement.lang === 'vi')
+  assert.equal(await notes.evaluate((item) => item === document.activeElement), true)
+  assert.equal(await notes.inputValue(), 'Vui lòng cho tôi gửi lời nhắn.\n'.repeat(12))
+  assert.equal(await narrow.evaluate(() => document.documentElement.scrollWidth), 320)
+  await narrow.keyboard.press('Tab')
+  const submit = narrow.getByRole('button', { name: 'Tìm bàn' })
+  assert.equal(await submit.evaluate((item) => item === document.activeElement), true)
+  assert.equal(await submit.locator('.home-contact-button-letters span').nth(1).evaluate((letter) =>
+    getComputedStyle(letter).transitionDelay), '0.045s')
+  await narrow.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await narrow.locator('.home-contact-form').evaluate((item) => getComputedStyle(item).opacity), '1')
+  await narrow.close()
+  console.log('320px: FAQ, rapid language changes, textarea sizing, focus and reduced motion passed')
+
+  for (const signedIn of [false, true]) {
+    const page = await openPage(390)
+    if (signedIn) await page.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))
+    await page.route('**/api/v1/auth/me', (route) =>
+      route.fulfill({ json: { fullName: 'Motion test', roles: ['CUSTOMER'] } }))
+    await page.route('**/api/v1/auth/login', (route) =>
+      route.fulfill({ json: { accessToken: 'motion-test', refreshToken: 'refresh-test' } }))
+    await page.route('**/api/v1/reservations/my', (route) => route.fulfill({ json: [] }))
+    const lookups = []
+    await page.route('**/api/v1/tables/availability?**', (route) => {
+      lookups.push(new URL(route.request().url()).searchParams)
+      return route.fulfill({ json: lookups.length === 1 ? [] : [{ tableId: 7, tableCode: 'QA-7', capacity: 4 }] })
+    })
+    await page.goto(url('/home.html#contact'))
+    await page.locator('#contact-date').fill('2098-02-03')
+    await page.locator('#contact-start').fill('19:00')
+    await page.locator('#contact-end').fill('18:00')
+    await page.locator('#contact-guests').fill('4')
+    await page.locator('#contact-notes').fill('Bàn yên tĩnh')
+    await page.locator('#home-contact-form button').click()
+    await page.locator('#home-contact-error').waitFor()
+    await page.locator('#contact-end').fill('20:30')
+    await page.locator('#home-contact-form button').click()
+    if (!signedIn) {
+      await page.waitForURL(url('/?next=reservations&from=home'))
+      await page.locator('#login-form input[type=email]').fill('test@example.com')
+      await page.locator('#login-form input[type=password]').fill('test-password')
+      await page.locator('#login-form button[type=submit]').click()
+    }
+    await page.waitForURL(url('/reservations.html?from=home'))
+    await page.locator('#availability').waitFor()
+    assert.deepEqual(await page.locator('#search-form input, #search-form textarea').evaluateAll(
+      (elements) => elements.map((element) => element.value),
+    ), ['2098-02-03T19:00', '2098-02-03T20:30', '4', 'Bàn yên tĩnh'])
+    assert.equal(lookups.length, 1)
+    assert.equal(lookups[0].get('guestCount'), '4')
+    assert.equal(lookups[0].get('start'), await page.evaluate(() => new Date('2098-02-03T19:00').toISOString()))
+    assert.equal(lookups[0].has('specialRequest'), false)
+    await page.locator('#end').fill('2098-02-03T21:00')
+    await page.locator('#availability').waitFor({ state: 'hidden' })
+    await page.locator('#search-form button').click()
+    await page.getByText('QA-7').waitFor()
+    assert.equal(lookups.length, 2)
+    await page.close()
+    console.log(`Home reservation lookup passed (${signedIn ? 'signed in' : 'sign-in handoff'})`)
+  }
+} finally {
+  await browser.close()
+}

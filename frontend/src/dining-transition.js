@@ -1,6 +1,12 @@
-const pages = new Set(['/home.html', '/menu.html', '/reservations.html'])
-const storageKey = 'rms-dining-transition'
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const pages = new Set([
+  '/', '/index.html', '/home.html', '/menu.html', '/reservations.html',
+  '/cart.html', '/my-orders.html', '/profile.html', '/register.html',
+])
+export const diningTransitionKey = 'rms-dining-transition'
+const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+let leaving = false
+
+export const isDiningPath = (path) => pages.has(path)
 
 function addCurtain(direction) {
   const curtain = document.createElement('div')
@@ -11,12 +17,12 @@ function addCurtain(direction) {
   return curtain
 }
 
-export function initDiningTransitions() {
-  if (reducedMotion.matches) return
+export function restoreDiningTransition() {
+  if (!pages.has(location.pathname)) return
   try {
-    const incoming = sessionStorage.getItem(storageKey)
-    sessionStorage.removeItem(storageKey)
-    if (incoming === location.href) {
+    const incoming = sessionStorage.getItem(diningTransitionKey)
+    sessionStorage.removeItem(diningTransitionKey)
+    if (incoming === location.href && !prefersReducedMotion()) {
       const curtain = addCurtain('in')
       const animation = curtain.getAnimations()[0]
       if (animation) animation.finished.then(() => curtain.remove(), () => curtain.remove())
@@ -24,36 +30,43 @@ export function initDiningTransitions() {
     }
   } catch {
     // The pages still work if session storage is restricted.
+  } finally {
+    document.documentElement.classList.remove('dining-arrival-pending')
   }
+}
 
-  let leaving = false
+export function navigateWithDiningTransition(href) {
+  const destination = new URL(href, location.href)
+  if (prefersReducedMotion() || destination.origin !== location.origin ||
+    destination.pathname === location.pathname || !pages.has(destination.pathname)) return false
+  if (leaving) return true
+  const curtain = addCurtain('out')
+  const animation = curtain.getAnimations()[0]
+  if (!animation) {
+    curtain.remove()
+    return false
+  }
+  leaving = true
+  const navigate = () => {
+    try {
+      sessionStorage.setItem(diningTransitionKey, destination.href)
+    } catch {
+      // The exit animation still works without a saved destination.
+    }
+    location.assign(destination.href)
+  }
+  animation.finished.then(navigate, navigate)
+  return true
+}
+
+export function initDiningTransitions() {
+  if (!pages.has(location.pathname)) return
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
-      event.shiftKey || event.altKey || reducedMotion.matches) return
+      event.shiftKey || event.altKey) return
     const link = event.target.closest?.('a[href]')
     if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return
-    const destination = new URL(link.href)
-    if (destination.origin !== location.origin || destination.pathname === location.pathname ||
-      !pages.has(destination.pathname)) return
-    if (leaving) {
-      event.preventDefault()
-      return
-    }
-    try {
-      sessionStorage.setItem(storageKey, destination.href)
-    } catch {
-      return
-    }
-    const curtain = addCurtain('out')
-    const animation = curtain.getAnimations()[0]
-    if (!animation) {
-      curtain.remove()
-      return
-    }
-    event.preventDefault()
-    leaving = true
-    const navigate = () => location.assign(destination.href)
-    animation.finished.then(navigate, navigate)
+    if (navigateWithDiningTransition(link.href)) event.preventDefault()
   })
 
   addEventListener('pageshow', ({ persisted }) => {

@@ -1,7 +1,5 @@
 .dining-page {
-  --dining-dark: #201416;
   --dining-wine: #4c161e;
-  --dining-ivory: #f7f1e7;
   --dining-gutter: clamp(1.25rem, 5vw, 5.5rem);
   --dining-header-height: 68px;
 }
@@ -37,7 +35,7 @@
   flex-wrap: nowrap;
 }
 
-.app-nav-dining :is(.app-nav-brand, .app-nav-language, .app-nav-toggle) {
+.app-nav-dining :is(.app-nav-brand, .app-nav-language, .app-nav-cart-header, .app-nav-toggle) {
   position: relative;
   z-index: 2;
 }
@@ -46,23 +44,6 @@
   font: 600 clamp(1.6rem, 3vw, 2.1rem)/1 var(--font-display);
   letter-spacing: .13em;
 }
-
-.dining-curtain {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-index-toast);
-  display: grid;
-  place-items: center;
-  background: var(--dining-dark);
-  color: var(--dining-ivory);
-  font: 600 clamp(1.8rem, 4vw, 2.9rem)/1 var(--font-display);
-  letter-spacing: .16em;
-}
-
-.dining-curtain-out { animation: dining-fade .34s ease both; }
-.dining-curtain-in { animation: dining-fade .38s ease reverse both; pointer-events: none; }
-
-@keyframes dining-fade { from { opacity: 0; } to { opacity: 1; } }
 
 .app-nav-dining .app-nav-language { margin-inline-start: auto; }
 .app-nav-dining .app-nav-language button { border-color: transparent; }
@@ -175,6 +156,18 @@
 .app-nav-dining .app-nav-panel :is(a, button):hover { color: var(--sand); }
 .app-nav-dining .app-nav-cart,
 .app-nav-dining .app-nav-logout { background: transparent; border-color: var(--line); }
+
+.app-nav-dining .app-nav-cart-header {
+  width: auto;
+  padding: .6rem .65rem;
+  border-color: currentColor;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+  .app-nav-dining .app-nav-inner { column-gap: .5rem; }
+}
 
 @media (max-width: 800px) {
   .app-nav-dining .app-nav-panel {

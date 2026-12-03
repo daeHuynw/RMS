@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 
 const base = process.env.RMS_TEST_BASE
 const password = process.env.RMS_TEST_PASSWORD
+const testTableCode = process.env.RMS_TEST_TABLE_CODE
 const emails = Object.fromEntries(
   ['customer', 'staff', 'kitchen', 'admin'].map((role) => [role, process.env['RMS_TEST_' + role.toUpperCase()]]),
 )
@@ -23,6 +24,7 @@ async function newPage(viewport, reducedMotion = 'no-preference') {
 
 async function chooseLanguage(page, code) {
   await page.locator('[data-language="' + code + '"]').click()
+  await page.waitForFunction((language) => document.documentElement.lang === language, code)
   assert.equal(await page.locator('html').getAttribute('lang'), code)
   assert.equal(await page.locator('[data-language="' + code + '"]').getAttribute('aria-pressed'), 'true')
 }
@@ -43,8 +45,25 @@ async function requestOnClick(page, control, method, path) {
   return result.json()
 }
 
+async function failNextRequest(page, path) {
+  await page.route('**/api/v1' + path, (route) =>
+    route.fulfill({ status: 503, json: { code: 'SERVICE_UNAVAILABLE' } }), { times: 1 })
+}
+
 try {
   const visitor = await newPage({ width: 1440, height: 900 })
+  await visitor.addInitScript(() => {
+    window.arrivalAnimated = false
+    new MutationObserver((records) => {
+      for (const { addedNodes } of records) {
+        for (const node of addedNodes) {
+          if (node.matches?.('.dining-curtain-in')) {
+            window.arrivalAnimated = getComputedStyle(node).animationName === 'dining-fade'
+          }
+        }
+      }
+    }).observe(document, { childList: true, subtree: true })
+  })
   await visitor.goto(url('/home.html'))
   assert(await visitor.locator('.home-hero').evaluate((hero) => hero.offsetHeight >= innerHeight))
   assert(await visitor.locator('.home').evaluate((home) => home.offsetHeight >= 3 * innerHeight))
@@ -52,9 +71,10 @@ try {
   const chapterTitle = visitor.locator('#experience h2')
   await visitor.waitForFunction(() => document.querySelector('#experience h2').classList.contains('is-in'))
   assert.equal(await chapterTitle.getAttribute('aria-label'), 'Quanh bàn ăn')
+  assert.equal(await chapterTitle.locator('.char').first().evaluate((element) => getComputedStyle(element).animationName), 'char-in')
   const scrollBefore = await visitor.evaluate(() => scrollY)
   await chooseLanguage(visitor, 'en')
-  await visitor.waitForFunction(() => document.querySelector('#experience h2').getAttribute('aria-label') === 'Around the table')
+  await visitor.waitForFunction(() => document.querySelector('#experience h2').getAttribute('aria-label') === 'Around the Table')
   assert.equal(await visitor.evaluate(() => scrollY), scrollBefore)
 
   const visitorToggle = visitor.locator('.app-nav-toggle')
@@ -71,6 +91,7 @@ try {
     visitor.locator('#app-nav-panel a[href="/menu.html"]').click(),
   ])
   await visitor.waitForURL('**/menu.html')
+  assert(await visitor.evaluate(() => window.arrivalAnimated))
   const filters = visitor.locator('#menu-filters button')
   await filters.nth(2).waitFor()
   await filters.nth(1).focus()
@@ -90,6 +111,10 @@ try {
   await chooseLanguage(customer, 'en')
   assert.equal(await customer.title(), 'Home — RMS')
   assert.equal(await customer.locator('#home-title .char').count(), 0)
+  await customer.emulateMedia({ reducedMotion: 'no-preference' })
+  await customer.locator('#home-title .char').first().waitFor()
+  await customer.emulateMedia({ reducedMotion: 'reduce' })
+  await customer.locator('#home-title .char').first().waitFor({ state: 'detached' })
   assert(await customer.locator('body').evaluate((body) => body.scrollWidth <= window.innerWidth))
   await customer.locator('.app-nav-toggle').click()
   await customer.locator('#app-nav-panel').waitFor({ state: 'visible' })
@@ -103,7 +128,7 @@ try {
   assert.equal(await customer.locator('#password').evaluate((input) => input.validationMessage), 'Complete this field.')
   await signIn(customer, 'customer')
   await customer.waitForURL('**/reservations.html')
-  assert.equal(await customer.locator('h1').innerText(), 'Reserve a table')
+  assert.equal(await customer.locator('h1').innerText(), 'Reservation')
 
   const localTime = (hours) => new Date(Date.now() + hours * 3600000).toISOString().slice(0, 16)
   await customer.locator('#start').fill(localTime(1))
@@ -115,9 +140,27 @@ try {
   await chooseLanguage(customer, 'en')
   assert.equal(await customer.locator('#start').inputValue(), startValue)
   assert.equal(await customer.locator('#specialRequest').inputValue(), 'Browser smoke reservation')
-  await customer.locator('#search-form button[type=submit]').click()
-  const reservation = await requestOnClick(customer, customer.locator('[data-book]').first(), 'POST', '/reservations')
+  const search = customer.locator('#search-form button[type=submit]')
+  const rows = customer.locator('#availability .avail-row')
+  const reserve = (testTableCode
+    ? rows.filter({ has: customer.getByText(testTableCode, { exact: true }) })
+    : rows).locator('[data-book]').first()
+  await search.click()
+  await reserve.waitFor()
+  await customer.locator('#guestCount').fill('3')
+  await reserve.waitFor({ state: 'detached' })
+  await failNextRequest(customer, '/tables/availability?*')
+  await search.click()
+  await customer.getByRole('alert').filter({ hasText: 'The server encountered an error' }).waitFor()
+  assert.equal(await customer.locator('[data-book]').count(), 0)
+  await customer.locator('#guestCount').fill('2')
+  await search.click()
+  await reserve.waitFor()
+  await customer.locator('#specialRequest').fill('Updated browser smoke reservation')
+  const reservation = await requestOnClick(customer, reserve, 'POST', '/reservations')
   assert.equal(reservation.status, 'PENDING')
+  assert.equal(reservation.specialRequest, 'Updated browser smoke reservation')
+  assert.equal(reservation.guestCount, 2)
   console.log('Mobile navigation, language persistence, validation and booking passed')
 
   const staff = await newPage({ width: 1280, height: 900 })
@@ -134,13 +177,38 @@ try {
   await kitchen.goto(url('/'))
   await chooseLanguage(kitchen, 'en')
   await signIn(kitchen, 'kitchen')
+  await failNextRequest(kitchen, '/kitchen/orders')
+  let kitchenSocket
+  await kitchen.routeWebSocket(/\/ws$/, (socket) => {
+    kitchenSocket = socket
+    socket.connectToServer()
+  })
   await kitchen.locator('#home-cta a[href="/kitchen/"]').click()
   await kitchen.waitForURL('**/kitchen/')
   await kitchen.waitForFunction(() => document.querySelector('#ws-status').textContent.includes('connected'))
+  await kitchen.locator('#ticket-grid > *').first().waitFor()
+  const queueOnReconnect = kitchen.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/api/v1/kitchen/orders' && response.ok())
+  await kitchenSocket.close({ code: 1011, reason: 'Exercise reconnection' })
+  await queueOnReconnect
+  await kitchen.getByText('Live updates connected', { exact: true }).waitFor()
 
+  await failNextRequest(customer, '/orders/context')
   await customer.goto(url('/menu.html'))
+  assert.equal(await customer.locator('.app-nav-toggle').getAttribute('aria-expanded'), 'false')
+  await customer.getByRole('button', { name: 'Retry table check' }).waitFor()
+  assert.match(await customer.locator('#order-hint').innerText(), /server encountered an error/)
+  await customer.getByRole('button', { name: 'Retry table check' }).click()
+  await customer.locator('[data-order]').first().waitFor()
   await customer.locator('[data-cart]').first().click()
-  await customer.goto(url('/cart.html'))
+  await failNextRequest(customer, '/orders/context')
+  await customer.locator('#app-nav-cart').click()
+  await customer.waitForURL('**/cart.html')
+  const retryCart = customer.getByRole('button', { name: 'Retry table check' })
+  await retryCart.waitFor()
+  assert(await customer.locator('#place-order').isDisabled())
+  await retryCart.click()
+  await customer.locator('#place-order:enabled').waitFor()
   await customer.locator('[data-inc]').first().click()
   await chooseLanguage(customer, 'vi')
   await chooseLanguage(customer, 'en')
@@ -201,6 +269,12 @@ try {
     await admin.goto(url('/admin/' + page + '.html'))
     await admin.getByRole('heading', { name: title, exact: true }).first().waitFor()
     assert((await response).ok(), page + ' API request succeeded')
+    if (page === 'menu') {
+      await admin.locator('#item-table').waitFor()
+      await admin.setViewportSize({ width: 390, height: 844 })
+      assert(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await admin.setViewportSize({ width: 1280, height: 900 })
+    }
     await admin.locator('[data-language="en"]').waitFor()
     await chooseLanguage(admin, 'vi')
     await chooseLanguage(admin, 'en')

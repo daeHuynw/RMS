@@ -1,8 +1,25 @@
+.dining-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-toast);
+  display: grid;
+  place-items: center;
+  background: var(--dining-dark);
+  color: var(--dining-ivory);
+  font: 600 clamp(1.8rem, 4vw, 2.9rem)/1 var(--font-display);
+  letter-spacing: .16em;
+}
+
+.dining-curtain-out { animation: dining-fade .34s ease both; }
+.dining-curtain-in { animation: dining-fade .38s ease reverse both; pointer-events: none; }
+
+@keyframes dining-fade { from { opacity: 0; } to { opacity: 1; } }
+
 .word { display: inline-block; white-space: nowrap; }
 [data-split].reveal-pending .char { display: inline-block; opacity: 0; }
 [data-split].is-in .char {
   animation: char-in .8s cubic-bezier(.16, 1, .3, 1) both;
-  animation-delay: calc(300ms + var(--i) * 30ms);
+  animation-delay: calc(var(--split-delay, 300ms) + var(--i) * 30ms);
 }
 @keyframes char-in {
   from { opacity: 0; transform: translateY(60px); }
@@ -94,6 +111,7 @@
 }
 .to-top.active { opacity: 1; visibility: visible; }
 @media (prefers-reduced-motion: reduce) {
+  .dining-curtain { display: none; }
   [data-split] .char, .rise, .hero-zoom {
     animation: none !important;
     transition: none !important;
