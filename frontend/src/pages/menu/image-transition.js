@@ -20,9 +20,9 @@ void main() {
   vec2 previousUV = (uv - 0.5) * previousCrop + 0.5;
   vec2 nextUV = (uv - 0.5) * nextCrop + 0.5;
   vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-  float wave = sin(progress * 3.14159) * direction * 0.085;
-  float previousOffset = dot(texture2D(nextImage, nextUV).rgb, luma) * wave;
-  float nextOffset = dot(texture2D(previousImage, previousUV).rgb, luma) * wave;
+  float displacement = direction * 0.28;
+  float previousOffset = dot(texture2D(nextImage, nextUV).rgb, luma) * progress * displacement;
+  float nextOffset = dot(texture2D(previousImage, previousUV).rgb, luma) * (1.0 - progress) * displacement;
   vec4 previous = texture2D(previousImage, previousUV + vec2(0.0, previousOffset));
   vec4 next = texture2D(nextImage, nextUV - vec2(0.0, nextOffset));
   gl_FragColor = mix(previous, next, progress);
@@ -36,7 +36,9 @@ function compile(gl, type, source) {
 }
 
 function crop(outputRatio, image) {
-  const ratio = image.naturalWidth / image.naturalHeight
+  const ratio = image instanceof HTMLCanvasElement
+    ? image.width / image.height
+    : image.naturalWidth / image.naturalHeight
   return [Math.min(1, outputRatio / ratio), Math.min(1, ratio / outputRatio)]
 }
 
@@ -57,11 +59,12 @@ function texture(gl, slot, image) {
 }
 
 function usable(image) {
+  if (image instanceof HTMLCanvasElement) return image.width > 0 && image.height > 0
   return image?.complete && image.naturalWidth > 0 && new URL(image.src).origin === location.origin
 }
 
 export function startImageTransition(canvas, previous, next, duration, direction) {
-  if (!usable(previous) || !usable(next) || previous.src === next.src || document.hidden) return
+  if (!usable(previous) || !usable(next) || (previous.src && previous.src === next.src) || document.hidden) return
   const { clientWidth, clientHeight } = canvas.parentElement
   if (!clientWidth || !clientHeight) return
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false })

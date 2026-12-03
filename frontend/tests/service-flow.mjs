@@ -106,8 +106,11 @@ try {
   await visitor.keyboard.press('Enter')
   assert.equal(await filters.nth(2).getAttribute('aria-pressed'), 'true')
   assert.equal(await visitor.locator('#menu-filters [aria-pressed="true"]').count(), 1)
-  assert(await visitor.locator('#menu-list').evaluate((list) =>
-    list.getAnimations().some((animation) => animation.effect.getTiming().duration === 500)))
+  await visitor.waitForFunction(() => {
+    const section = document.querySelector('#menu-category-2')
+    return Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)) <= 2
+  })
+  assert.equal(await visitor.locator('#menu-stage .menu-scene').last().getAttribute('data-scene'), '2')
   console.log('Desktop chapter reveals, live translation, menu keyboard navigation and category motion passed')
 
   const customer = await newPage({ width: 390, height: 844 }, 'reduce')
