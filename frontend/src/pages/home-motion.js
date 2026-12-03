@@ -1,36 +1,4 @@
-import { getLanguage, setLanguage } from '../i18n.js'
-
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-let requestedLanguage
-let switchingLanguage = false
-
-export async function changeHomeLanguage(language) {
-  requestedLanguage = language
-  if (switchingLanguage || requestedLanguage === getLanguage()) return
-  switchingLanguage = true
-  try {
-    while (requestedLanguage !== getLanguage()) {
-      const copy = [...document.querySelectorAll('body :is([data-en], [data-localized])')].filter((element) => {
-        const { top, bottom } = element.getBoundingClientRect()
-        return bottom > 0 && top < innerHeight && getComputedStyle(element).visibility === 'visible'
-      })
-      const animate = (from, to, duration) => reducedMotion.matches ? [] : copy.map((element) =>
-        element.animate({ filter: [`opacity(${from})`, `opacity(${to})`] }, { duration, easing: 'ease-in-out', fill: 'both' }))
-      const fadeOut = animate(1, .35, 140)
-      await Promise.allSettled(fadeOut.map((animation) => animation.finished))
-      const top = scrollY
-      setLanguage(requestedLanguage)
-      await Promise.resolve()
-      if (scrollY !== top) scrollTo({ top, behavior: 'instant' })
-      const fadeIn = animate(.35, 1, 200)
-      fadeOut.forEach((animation) => animation.cancel())
-      await Promise.allSettled(fadeIn.map((animation) => animation.finished))
-      fadeIn.forEach((animation) => animation.cancel())
-    }
-  } finally {
-    switchingLanguage = false
-  }
-}
 
 export function initHomeMotion() {
   const intro = document.querySelector('#experience')

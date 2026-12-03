@@ -1,4 +1,5 @@
-import { getLanguage, setLanguage, onLanguageChange } from './i18n.js'
+import { getLanguage, onLanguageChange } from './i18n.js'
+import { changeLanguage } from './language-motion.js'
 import './validation.js'
 import { copy, setCopy, translated } from './localize.js'
 import { SERVER_UNREACHABLE, fetchMe, hasAnyRole, logoutAndRedirect, showPageError } from './auth.js'
@@ -110,7 +111,7 @@ function render(me, failed, dining) {
   `
 }
 
-export async function mountAppNav({ changeLanguage = setLanguage } = {}) {
+export async function mountAppNav() {
   restoreDiningTransition()
   let el = document.querySelector('#app-nav')
   if (!el) {
@@ -180,7 +181,10 @@ export async function mountAppNav({ changeLanguage = setLanguage } = {}) {
     updateToggleLabel()
   }
   languageButtons.forEach((button) => {
-    button.addEventListener('click', () => (dining ? changeLanguage : setLanguage)(button.dataset.language))
+    button.addEventListener('pointerdown', (event) => {
+      if (document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) event.preventDefault()
+    })
+    button.addEventListener('click', () => { void changeLanguage(button.dataset.language) })
   })
   onLanguageChange(updateLanguageControls)
   updateLanguageControls()

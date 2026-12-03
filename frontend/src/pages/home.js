@@ -6,7 +6,7 @@ import { statusText } from '../status.js'
 import { escapeHtml } from '../utils.js'
 import { reveal } from '../effects.js'
 import { navigateWithDiningTransition } from '../dining-transition.js'
-import { changeHomeLanguage, initHomeMotion } from './home-motion.js'
+import { initHomeMotion } from './home-motion.js'
 import { HOME_RESERVATION_PATH, saveReservationDraft } from './reservations/reservation-entry.js'
 
 const titleEl = document.querySelector('#home-title')
@@ -69,12 +69,6 @@ if (!CSS.supports('field-sizing', 'content')) {
   addEventListener('resize', resizeNotes)
 }
 
-document.addEventListener('pointerdown', (event) => {
-  if (event.target.closest('[data-language]') && contactForm.contains(document.activeElement)) {
-    event.preventDefault()
-  }
-})
-
 contactForm.addEventListener('input', () => { contactError.hidden = true })
 contactForm.addEventListener('submit', (event) => {
   event.preventDefault()
@@ -105,7 +99,7 @@ contactForm.addEventListener('submit', (event) => {
   if (!navigateWithDiningTransition(HOME_RESERVATION_PATH)) location.assign(HOME_RESERVATION_PATH)
 })
 
-const me = await mountAppNav({ changeLanguage: changeHomeLanguage })
+const me = await mountAppNav()
 const isOps = me != null && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
 
 document.body.classList.toggle('home-ops-page', isOps)
