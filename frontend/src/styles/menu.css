@@ -9,7 +9,7 @@
   box-sizing: border-box;
   align-items: flex-start;
   padding: 0;
-  background: var(--dining-ivory);
+  background: var(--dining-grain), var(--dining-paper), var(--dining-ivory);
 }
 
 .dining-menu-page .menu-shell {
@@ -55,7 +55,7 @@
   padding-inline: 4px;
   overflow-x: auto;
   border-block: 1px solid var(--line);
-  background: var(--dining-ivory);
+  background: var(--dining-grain), var(--dining-ivory);
   scrollbar-width: thin;
 }
 
@@ -141,6 +141,9 @@
 .menu-item .btn-add { min-height: 44px; scroll-margin-top: var(--menu-offset); }
 
 .menu-stage {
+  --scene-edge-horizontal: linear-gradient(to right, transparent, #000 17%, #000 94%, transparent);
+  --scene-edge-vertical: linear-gradient(to bottom, transparent, #000 9%, #000 88%, transparent);
+  --scene-corners: radial-gradient(ellipse 71% 74% at 55% 49%, #000 62%, transparent 93%);
   position: sticky;
   top: var(--menu-offset);
   grid-row: 2;
@@ -151,6 +154,8 @@
   aspect-ratio: 5 / 4;
   max-height: min(65svh, calc(100svh - var(--menu-offset) - 1rem));
   background: var(--dining-dark);
+  mask-image: var(--scene-edge-horizontal), var(--scene-edge-vertical), var(--scene-corners);
+  mask-composite: intersect;
   touch-action: pan-y pinch-zoom;
 }
 
@@ -188,6 +193,9 @@
   .menu-filters { gap: 1rem; }
   .menu-filters button { font-size: 1.2rem; }
   .menu-stage {
+    --scene-edge-horizontal: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+    --scene-edge-vertical: linear-gradient(to bottom, transparent, #000 7%, #000 90%, transparent);
+    --scene-corners: radial-gradient(ellipse 75% 80%, #000 65%, transparent 95%);
     top: calc(var(--menu-top) + var(--menu-bar-height));
     grid-column: 1;
     height: var(--menu-scene-height);

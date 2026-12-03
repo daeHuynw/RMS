@@ -4,6 +4,8 @@
   --dining-content-width: 75rem;
   --dining-header-height: 68px;
   --dining-panel-duration: 500ms;
+  --dining-grain: url("../assets/paper-grain.png");
+  --dining-paper: radial-gradient(ellipse at 50% 33%, #faf8f1, #f2ece1 92%);
 }
 
 .dining-page .app-nav-dining {
@@ -37,7 +39,7 @@
   flex-wrap: nowrap;
 }
 
-.app-nav-dining :is(.app-nav-brand, .app-nav-language, .app-nav-cart-header, .app-nav-toggle) {
+.app-nav-dining :is(.app-nav-brand, .app-nav-language, .app-nav-cart-header, .app-nav-toggle, .app-nav-sound) {
   position: relative;
   z-index: 2;
 }
@@ -61,6 +63,9 @@
   background: transparent;
   cursor: pointer;
 }
+
+.app-nav-dining .app-nav-toggle { flex-shrink: 0; }
+.app-nav-dining:is(.light-ink, .is-open) .app-nav-sound:hover { color: var(--sand); }
 
 .app-nav-dining :is(a, button):focus-visible {
   outline: 2px solid currentColor;
@@ -197,7 +202,7 @@
   box-sizing: border-box;
   min-height: calc(100svh - var(--dining-header-height));
   padding: clamp(2rem, 6vw, 5rem) var(--dining-gutter);
-  background: var(--dining-ivory);
+  background: var(--dining-grain), var(--dining-paper), var(--dining-ivory);
 }
 
 .dining-inner-page > .page > .card {
@@ -207,6 +212,7 @@
   padding: clamp(1.15rem, 4vw, 2.75rem);
   border-top: 2px solid var(--gold);
   box-shadow: none;
+  background: var(--dining-grain), #fffdf7;
 }
 
 .dining-inner-page > .page > .card h1 {
@@ -224,8 +230,20 @@
 .dining-inner-page :is(input, select, textarea) { border-color: #a68f81; }
 .dining-auth-page > .page > .card { max-width: 32rem; }
 
+@media (prefers-reduced-motion: no-preference) {
+  .dining-inner-page > .page > .card h1 { animation: dining-inner-enter .36s var(--ease-out) both; }
+  .dining-inner-page > .page > .card > :not(h1, header, [role], .error, .ok):not(:focus, :focus-within) {
+    animation: dining-inner-enter .38s var(--ease-out) .1s both;
+  }
+}
+
+@keyframes dining-inner-enter {
+  from { opacity: .4; transform: translateY(.45rem); }
+  to { opacity: 1; transform: none; }
+}
+
 .dining-footer {
-  background: var(--surface);
+  background: var(--dining-grain), var(--surface);
   color: var(--dining-wine);
   padding-inline: var(--dining-gutter);
 }
@@ -273,7 +291,17 @@
 }
 
 @media (max-width: 400px) {
-  .app-nav-dining .app-nav-inner { column-gap: .5rem; }
+  .app-nav-dining .app-nav-inner {
+    column-gap: .35rem;
+    padding-inline: clamp(.65rem, 4vw, 1rem);
+  }
+  .app-nav-dining .app-nav-language button { min-width: 27px; }
+  .app-nav-dining .app-nav-cart-header {
+    min-width: 0;
+    padding-inline: .35rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 @media (max-width: 640px) {
