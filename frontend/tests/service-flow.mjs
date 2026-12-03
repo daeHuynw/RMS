@@ -84,6 +84,8 @@ try {
   const visitorToggle = visitor.locator('.app-nav-toggle')
   await visitorToggle.click()
   await visitor.keyboard.press('Tab')
+  assert(await visitor.locator('.app-nav-sound').evaluate((button) => document.activeElement === button))
+  await visitor.keyboard.press('Tab')
   assert.equal(await visitor.locator(':focus').getAttribute('href'), '/home.html')
   await visitor.keyboard.press('Escape')
   await visitor.locator('#app-nav-panel').waitFor({ state: 'hidden' })

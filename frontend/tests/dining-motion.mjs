@@ -96,6 +96,8 @@ try {
       account: getComputedStyle(element.querySelector('.app-nav-auth a')).transitionDelay.split(',')[0],
     })), { backdrop: '0.5s', panel: '0.5s', links: ['0.7s', '0.78s'], account: '0.9s' })
     await page.keyboard.press('Tab')
+    assert(await page.locator('.app-nav-sound').evaluate((button) => document.activeElement === button))
+    await page.keyboard.press('Tab')
     assert.equal(await page.locator(':focus').getAttribute('href'), '/home.html')
     await page.keyboard.press('Escape')
     assert(await toggle.evaluate((element) => element === document.activeElement))
