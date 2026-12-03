@@ -26,8 +26,13 @@
         <p id="order-hint" class="muted" role="status" hidden></p>
         <button id="order-context-retry" class="order-context-retry" type="button" data-en="Retry table check" hidden>Kiểm tra lại bàn</button>
 
-        <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories" hidden></div>
-        <div id="menu-list" class="menu-list" hidden></div>
+        <div class="menu-layout" id="menu-layout" hidden>
+          <div class="menu-catalog">
+            <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories"></div>
+            <div id="menu-list" class="menu-list"></div>
+          </div>
+          <div class="menu-stage" id="menu-stage" aria-hidden="true"></div>
+        </div>
       </section>
     </main>
     <script type="module" src="/src/pages/menu/menu.js"></script>

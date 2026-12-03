@@ -56,17 +56,17 @@ export function initHomeMotion() {
     for (const { element, heading } of scenes) {
       const bounds = (element === contact ? heading : element).getBoundingClientRect()
       const visible = Math.min(bounds.bottom, height) - Math.max(bounds.top, 0)
+      const sectionInView = visible > 0 && visible >= Math.min(bounds.height, height) / 3
+      if (element === intro && sectionInView) intro.classList.add('curtain-open')
       if (visible <= 0) {
         if (element === contact && element.classList.contains('is-in')) continue
         if (!element.classList.contains('is-in')) continue
         element.classList.remove('is-in')
         heading.classList.remove('is-in', 'reveal-complete')
         element.querySelectorAll('.rise.reveal-complete').forEach((item) => item.classList.remove('reveal-complete'))
-      } else if (visible >= Math.min(bounds.height, height) / 3 &&
-        heading.getBoundingClientRect().top <= height * .95) {
+      } else if (sectionInView && heading.getBoundingClientRect().top <= height * .95) {
         element.classList.add('is-in')
         heading.classList.add('is-in')
-        if (element === intro) intro.classList.add('curtain-open')
       }
     }
   }

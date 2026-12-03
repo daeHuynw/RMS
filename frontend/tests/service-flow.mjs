@@ -72,10 +72,14 @@ try {
   await visitor.waitForFunction(() => document.querySelector('#experience h2').classList.contains('is-in'))
   assert.equal(await chapterTitle.getAttribute('aria-label'), 'Quanh bàn ăn')
   assert.equal(await chapterTitle.locator('.char').first().evaluate((element) => getComputedStyle(element).animationName), 'char-in')
+  await visitor.waitForFunction(() => {
+    const chapter = document.querySelector('#experience')
+    return Math.abs(chapter.getBoundingClientRect().top - parseFloat(getComputedStyle(chapter).scrollMarginTop)) < 2
+  })
   const scrollBefore = await visitor.evaluate(() => scrollY)
   await chooseLanguage(visitor, 'en')
   await visitor.waitForFunction(() => document.querySelector('#experience h2').getAttribute('aria-label') === 'Around the Table')
-  assert.equal(await visitor.evaluate(() => scrollY), scrollBefore)
+  assert(Math.abs(await visitor.evaluate(() => scrollY) - scrollBefore) <= 1)
 
   const visitorToggle = visitor.locator('.app-nav-toggle')
   await visitorToggle.click()

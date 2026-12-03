@@ -5,6 +5,7 @@ const { chromium } = await import(process.env.RMS_PLAYWRIGHT_MODULE || 'playwrig
 const browser = await chromium.launch({
   executablePath: process.env.RMS_CHROME_PATH,
   ignoreDefaultArgs: ['--disable-back-forward-cache'],
+  args: ['--enable-unsafe-swiftshader'],
 })
 const url = (path) => new URL(path, base).href
 const catalog = {
@@ -12,10 +13,11 @@ const catalog = {
   items: [],
 }
 
-async function openPage(width) {
+async function openPage(width, options = {}) {
   const page = await browser.newPage({
     viewport: { width, height: width === 390 ? 844 : 900 },
     reducedMotion: 'no-preference',
+    ...options,
   })
   page.setDefaultTimeout(10000)
   await page.route('**/api/v1/menu', (route) => route.fulfill({ json: catalog }))
@@ -70,7 +72,7 @@ try {
       getComputedStyle(element, '::before').transitionDuration), '0.5s')
     assert.equal(await brand.evaluate((element) => element.inert), true)
     assert.equal(await intro.locator('.home-intro-art').evaluate((element) =>
-      getComputedStyle(element, '::after').transitionDuration), '2.2s')
+      getComputedStyle(element, '::after').transitionDuration), '3s')
     await page.waitForFunction(() => document.querySelector('#experience').classList.contains('curtain-open'))
 
     await page.evaluate(() => scrollTo(0, 0))
@@ -91,7 +93,8 @@ try {
       panel: getComputedStyle(element, '::before').transitionDelay,
       links: [...element.querySelectorAll('.app-nav-links a')].slice(0, 2)
         .map((link) => getComputedStyle(link).transitionDelay.split(',')[0]),
-    })), { backdrop: '0.5s', panel: '0.5s', links: ['0.7s', '0.86s'] })
+      account: getComputedStyle(element.querySelector('.app-nav-auth a')).transitionDelay.split(',')[0],
+    })), { backdrop: '0.5s', panel: '0.5s', links: ['0.7s', '0.78s'], account: '0.9s' })
     await page.keyboard.press('Tab')
     assert.equal(await page.locator(':focus').getAttribute('href'), '/home.html')
     await page.keyboard.press('Escape')
@@ -123,8 +126,12 @@ try {
       if (animation?.effect.getTiming().duration !== 500) throw new Error('Expected 500 ms category animation')
       animation.pause()
     })
+    const duration = await page.locator('.menu-scene').last().evaluate((scene) =>
+      scene.getAnimations()[0]?.effect.getTiming().duration)
+    assert.equal(duration, 800)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.waitForFunction(() => document.querySelector('#menu-list').getAnimations().length === 0)
+    assert.equal(await page.locator('.menu-scene').count(), 1)
     await page.locator('h1 .char').first().waitFor({ state: 'detached' })
     assert.equal(await page.locator('h1').innerText(), 'Menu')
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -149,6 +156,90 @@ try {
     await page.close()
     console.log(`${width}px: headings, overlay, transitions, language, Back, and reduced motion passed`)
   }
+
+  const menu = await openPage(320, { hasTouch: true, isMobile: true })
+  const pngs = await menu.evaluate(() => ['#821a32', '#526448'].map((color) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 48
+    const context = canvas.getContext('2d')
+    context.fillStyle = color
+    context.fillRect(0, 0, 48, 48)
+    return canvas.toDataURL().split(',')[1]
+  }))
+  await menu.route('**/motion-fixture/*.png', (route) => {
+    const index = ['first.png', 'second.png'].findIndex((name) => route.request().url().endsWith(name))
+    if (index < 0) return route.fulfill({ status: 404 })
+    return route.fulfill({
+      contentType: 'image/png', body: Buffer.from(pngs[index], 'base64'),
+    })
+  })
+  await menu.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))
+  await menu.route('**/api/v1/auth/me', (route) =>
+    route.fulfill({ json: { fullName: 'Motion test', roles: ['CUSTOMER'] } }))
+  await menu.route('**/api/v1/orders/context', (route) =>
+    route.fulfill({ json: { reservationId: 1, tableId: 1, tableCode: 'A1', tableSessionId: 1 } }))
+  const orderRequests = []
+  await menu.route('**/api/v1/orders', (route) => {
+    orderRequests.push(route.request().postDataJSON().items)
+    return route.fulfill({ json: { orderNumber: 'MOTION-QA', totalAmount: 65000 } })
+  })
+  await menu.route('**/api/v1/menu', (route) => route.fulfill({ json: {
+    categories: [...catalog.categories, { id: 3, name: 'Đồ uống' }],
+    items: ['first', 'second', 'missing'].map((file, index) => ({
+      id: index + 1, categoryId: index + 1, name: `Món ${index + 1}`, price: 65000,
+      imageUrl: `/motion-fixture/${file}.png`,
+    })),
+  } }))
+
+  await menu.goto(url('/menu.html'))
+  const filters = menu.locator('#menu-filters button')
+  const stage = menu.locator('#menu-stage')
+  const webglCanvas = stage.locator('canvas')
+  await stage.locator('img:visible').waitFor()
+  await filters.nth(1).press('Enter')
+  await menu.waitForFunction(() => performance.getEntriesByType('resource')
+    .some((entry) => entry.name.endsWith('/motion-fixture/second.png')))
+  await filters.nth(1).press('ArrowRight')
+  await webglCanvas.waitFor()
+  assert.equal(await menu.locator('#menu-filters button:focus').getAttribute('aria-pressed'), 'true')
+  await menu.evaluate(() => {
+    const buttons = document.querySelectorAll('#menu-filters button')
+    buttons[3].click()
+    buttons[1].click()
+    buttons[3].click()
+  })
+  await menu.waitForFunction(() => document.querySelectorAll('#menu-stage .menu-scene').length === 1)
+  assert.equal(await stage.locator('img').count(), 0)
+  assert.equal(await filters.nth(3).getAttribute('aria-pressed'), 'true')
+  assert.equal(await menu.locator('#menu-list h2').textContent(), 'Món 3')
+
+  await filters.nth(2).click()
+  await stage.scrollIntoViewIfNeeded()
+  const stageBox = await stage.boundingBox()
+  const middle = Math.round(stageBox.y + stageBox.height / 2)
+  const cdp = await menu.context().newCDPSession(menu)
+  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: x == null ? [] : [{ x, y: middle }],
+  })
+  await touch('touchStart', Math.round(stageBox.x + stageBox.width - 20))
+  for (const dx of [65, 110, 155]) await touch('touchMove', Math.round(stageBox.x + stageBox.width - dx))
+  await touch('touchEnd')
+  assert.equal(await filters.nth(3).getAttribute('aria-pressed'), 'true')
+  assert.equal(await menu.evaluate(() => document.documentElement.scrollWidth), 320)
+
+  await menu.emulateMedia({ reducedMotion: 'reduce' })
+  await filters.nth(2).click()
+  assert.equal(await stage.locator('.menu-scene').count(), 1)
+  assert.equal(await webglCanvas.isVisible(), false)
+  await menu.locator('[data-cart="2"]').click()
+  await menu.locator('[data-order="2"]').click()
+  await menu.getByRole('status').filter({ hasText: 'MOTION-QA' }).waitFor()
+  assert.deepEqual(orderRequests, [[{ menuItemId: 2, quantity: 1 }]])
+  await menu.locator('#app-nav-cart').click()
+  await menu.waitForURL(url('/cart.html'))
+  await menu.getByText('Món 2', { exact: true }).waitFor()
+  await menu.close()
+  console.log('320px: synchronized menu scenes, WebGL, image fallback, swipe, keyboard, cart and order passed')
 
   const customer = await openPage(390)
   await customer.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))

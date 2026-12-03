@@ -6,6 +6,7 @@ import { addToCart } from '../../cart.js'
 import { CART_ROLES, mountAppNav } from '../../nav.js'
 import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../../utils.js'
 import { bindOrderContext } from '../orders/order-context.js'
+import { createMenuStage } from './menu-stage.js'
 import '../../effects.js'
 
 const me = await mountAppNav()
@@ -19,15 +20,19 @@ const filtersEl = document.getElementById('menu-filters')
 const listEl = document.getElementById('menu-list')
 const gotoCart = document.getElementById('goto-cart')
 const contextRetry = document.getElementById('order-context-retry')
+const layoutEl = document.getElementById('menu-layout')
+const stageEl = document.getElementById('menu-stage')
 
 let catalog = { categories: [], items: [] }
-let activeCategoryId = null
+let categories = []
+let activeIndex = 0
 /** @type {{ reservationId:number, tableId:number, tableCode:string, tableSessionId:number } | null} */
 let orderContext = null
 /** Khách / ADMIN đã đăng nhập mới có Thêm giỏ, Đặt ngay; STAFF/KITCHEN chỉ xem. */
 const loggedIn = me != null && hasAnyRole(me, CART_ROLES)
 let categoryMotion
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const stage = createMenuStage(stageEl, reducedMotion)
 reducedMotion.addEventListener('change', ({ matches }) => {
   if (matches) categoryMotion?.cancel()
 })
@@ -48,33 +53,82 @@ function canOrder() {
   return orderContext != null
 }
 
+function itemsFor(index) {
+  const id = categories[index].id
+  return id == null ? catalog.items : catalog.items.filter((item) => item.categoryId === id)
+}
+
+function imageFor(items) {
+  return items.find((item) => item.imageUrl)?.imageUrl
+}
+
+function warmAdjacentImages() {
+  for (const offset of [-1, 1]) {
+    const index = activeIndex + offset
+    if (categories[index]) stage.preload(imageFor(itemsFor(index)))
+  }
+}
+
+function selectCategory(index, moveFocus = false) {
+  if (!categories[index] || index === activeIndex) return
+  const direction = Math.sign(index - activeIndex)
+  const buttons = filtersEl.children
+  buttons[activeIndex].setAttribute('aria-pressed', 'false')
+  buttons[index].setAttribute('aria-pressed', 'true')
+  if (moveFocus) buttons[index].focus()
+  activeIndex = index
+
+  const items = itemsFor(index)
+  renderList(items)
+  stage.show(imageFor(items), index, direction)
+  warmAdjacentImages()
+
+  categoryMotion?.cancel()
+  if (!reducedMotion.matches) {
+    categoryMotion = listEl.animate([
+      { opacity: 0, transform: 'translateX(clamp(-60px, -5vw, -24px))' },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 500, easing: 'ease-in-out' })
+  }
+}
+
 function renderFilters() {
-  for (const category of [{ id: null }, ...catalog.categories]) {
+  categories.forEach((category, index) => {
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'chip'
     btn.setAttribute('aria-controls', 'menu-list')
-    btn.setAttribute('aria-pressed', String(activeCategoryId === category.id))
+    btn.setAttribute('aria-pressed', String(activeIndex === index))
     if (category.id == null) setCopy(btn, 'Tất cả', 'All')
     else btn.textContent = category.name
-    btn.addEventListener('click', () => {
-      if (activeCategoryId === category.id) return
-      filtersEl.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false')
-      btn.setAttribute('aria-pressed', 'true')
-      activeCategoryId = category.id
-      renderList()
-      categoryMotion?.cancel()
-      if (!reducedMotion.matches) {
-        categoryMotion = listEl.animate([
-          { opacity: 0, transform: 'translateX(-100px)' },
-          { opacity: 1, transform: 'none' },
-        ], { duration: 500, easing: 'ease-in-out' })
-      }
-    })
+    btn.addEventListener('click', () => selectCategory(index))
     filtersEl.append(btn)
-  }
-  filtersEl.hidden = false
+  })
 }
+
+filtersEl.addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+  const index = Array.from(filtersEl.children).indexOf(event.target)
+  if (index < 0) return
+  event.preventDefault()
+  const next = index + (event.key === 'ArrowRight' ? 1 : -1)
+  if (next === activeIndex) filtersEl.children[next].focus()
+  else selectCategory(next, true)
+})
+
+let swipe
+stageEl.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'touch' || !event.isPrimary) return
+  swipe = { id: event.pointerId, x: event.clientX, y: event.clientY }
+})
+stageEl.addEventListener('pointercancel', () => { swipe = undefined })
+stageEl.addEventListener('pointerup', (event) => {
+  if (swipe?.id !== event.pointerId) return
+  const x = event.clientX - swipe.x
+  const y = event.clientY - swipe.y
+  swipe = undefined
+  if (Math.abs(x) >= 48 && Math.abs(x) > Math.abs(y) * 1.4) selectCategory(activeIndex - Math.sign(x))
+})
 
 function itemActions(item) {
   if (!loggedIn) return ''
@@ -87,14 +141,8 @@ function itemActions(item) {
   return `<div class="menu-item-actions">${add}${orderNow}</div>`
 }
 
-function renderList() {
+function renderList(items) {
   listEl.innerHTML = ''
-  listEl.hidden = false
-
-  const items =
-    activeCategoryId == null
-      ? catalog.items
-      : catalog.items.filter((item) => item.categoryId === activeCategoryId)
 
   if (items.length === 0) {
     const empty = document.createElement('p')
@@ -179,7 +227,7 @@ if (loggedIn) {
     onReady(context) {
       orderContext = context
       setCopy(subEl, `Gọi món · bàn ${context.tableCode}`, `Order food · table ${context.tableCode}`)
-      if (!listEl.hidden) renderList()
+      if (!layoutEl.hidden) renderList(itemsFor(activeIndex))
       return ['Thêm món vào giỏ hoặc đặt ngay từng món.', 'Add dishes to your cart or order a dish immediately.']
     },
   })
@@ -193,9 +241,13 @@ if (loggedIn) {
 async function load() {
   try {
     catalog = await api('/menu')
+    categories = [{ id: null }, ...catalog.categories]
     loadingEl.hidden = true
     renderFilters()
-    renderList()
+    renderList(itemsFor(activeIndex))
+    layoutEl.hidden = false
+    stage.show(imageFor(itemsFor(activeIndex)), activeIndex)
+    warmAdjacentImages()
   } catch (err) {
     loadingEl.hidden = true
     showError(apiFeedback(err, ["Không tải được thực đơn", "Could not load the menu"]))
