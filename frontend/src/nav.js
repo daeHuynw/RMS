@@ -6,6 +6,7 @@ import { cartCount, clearCart, onCartChange } from './cart.js'
 import { statusCopy } from './status.js'
 import { escapeHtml } from './utils.js'
 import { initDiningTransitions, restoreDiningTransition } from './dining-transition.js'
+import { mountDiningFooter } from './dining-footer.js'
 
 const LINKS = [
   { href: '/home.html', label: ['Trang chủ', 'Home'], roles: null },
@@ -83,9 +84,13 @@ function render(me, failed, dining) {
   } else if (failed) {
     authBit = `<span class="app-nav-user" data-en="Connection lost">Mất kết nối</span>${logoutBtn}`
   } else {
-    authBit = `<a class="app-nav-link" href="/" data-en="Sign in">Đăng nhập</a>
-       <a class="app-nav-link" href="/register.html" data-en="Register">Đăng ký</a>`
+    const login = normalizePath(path) === '/'
+    const register = path === '/register.html'
+    authBit = `<a class="app-nav-link${login ? ' is-active' : ''}" href="/" ${login ? 'aria-current="page"' : ''} data-en="Sign in">Đăng nhập</a>
+       <a class="app-nav-link${register ? ' is-active' : ''}" href="/register.html" ${register ? 'aria-current="page"' : ''} data-en="Register">Đăng ký</a>`
   }
+  const groups = `<div class="app-nav-links">${links}</div>
+    <div class="app-nav-auth">${authBit}</div>`
 
   return `
     <div class="app-nav-inner">
@@ -99,8 +104,7 @@ function render(me, failed, dining) {
         <span class="app-nav-toggle-box" aria-hidden="true"><span></span><span></span></span>
       </button>
       <div class="app-nav-panel" id="app-nav-panel">
-        <div class="app-nav-links">${links}</div>
-        <div class="app-nav-auth">${authBit}</div>
+        ${dining ? `<div class="app-nav-scroll"><div class="app-nav-groups">${groups}</div></div>` : groups}
       </div>
     </div>
   `
@@ -129,6 +133,7 @@ export async function mountAppNav({ changeLanguage = setLanguage } = {}) {
   const dining = document.body.classList.contains('dining-page') && !operations
   el.classList.toggle('app-nav-dining', dining)
   el.innerHTML = render(me, failed, dining)
+  if (dining) mountDiningFooter(me)
   if (!operations) initDiningTransitions()
   if (failed) {
     showPageError(SERVER_UNREACHABLE)
@@ -190,7 +195,7 @@ export async function mountAppNav({ changeLanguage = setLanguage } = {}) {
     updateToggleLabel()
     document.documentElement.classList.toggle('nav-locked', open)
     setPanelAccess(open)
-    document.querySelectorAll('main, .to-top, .home-footer').forEach((node) => { node.inert = open })
+    document.querySelectorAll('main, .to-top, .dining-footer').forEach((node) => { node.inert = open })
     if (open && !dining) {
       const first = panel.querySelector('a, button')
       if (first) first.focus()

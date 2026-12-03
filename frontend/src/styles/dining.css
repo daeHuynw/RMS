@@ -1,6 +1,7 @@
 .dining-page {
   --dining-wine: #4c161e;
   --dining-gutter: clamp(1.25rem, 5vw, 5.5rem);
+  --dining-content-width: 75rem;
   --dining-header-height: 68px;
   --dining-panel-duration: 500ms;
 }
@@ -72,19 +73,16 @@
 }
 
 .app-nav-dining .app-nav-panel {
+  --panel-edge: 29%;
+  --panel-slope: clamp(2.5rem, 9vw, 10rem);
   position: fixed;
   z-index: 1;
   inset: 0;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
-  align-content: start;
-  gap: clamp(2rem, 6vw, 6rem);
-  box-sizing: border-box;
+  display: block;
   max-height: none;
-  padding: max(8rem, 19svh) var(--dining-gutter) 3rem max(var(--dining-gutter), 43vw);
-  overflow: hidden auto;
-  overscroll-behavior: contain;
+  padding: 0;
+  overflow: hidden;
   border: 0;
   background: radial-gradient(ellipse at 18% 50%, #4a2b2e, var(--dining-dark) 57%);
   color: var(--dining-ivory);
@@ -97,32 +95,55 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 -20% 0 29%;
+  inset: 0 0 0 var(--panel-edge);
+  clip-path: polygon(var(--panel-slope) 0%, 100% 0%, 100% 100%, 0% 100%);
   background: linear-gradient(150deg, var(--dining-wine), #391017);
-  transform: translateX(100%) skewX(-10deg);
-  transform-origin: left bottom;
+  transform: translateX(100%);
   transition: transform var(--dining-panel-duration) var(--ease-inout);
   pointer-events: none;
 }
 
 .app-nav-dining.is-open .app-nav-panel {
-  display: grid;
+  display: block;
   opacity: 1;
   visibility: visible;
   transition: opacity var(--dining-panel-duration) ease-in-out;
 }
 
 .app-nav-dining.is-open .app-nav-panel::before {
-  transform: skewX(-10deg);
+  transform: translateX(0);
   transition-delay: var(--dining-panel-duration);
+}
+
+.app-nav-dining .app-nav-scroll {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  align-content: safe center;
+  padding: calc(var(--dining-header-height) + 1.5rem) var(--dining-gutter) 2.5rem;
+  padding-inline-start: calc(var(--panel-edge) + var(--panel-slope) + var(--dining-gutter));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.app-nav-dining .app-nav-groups {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, max-content);
+  gap: 1.5rem clamp(2rem, 3.5vw, 4rem);
+  justify-self: center;
+  max-inline-size: 100%;
 }
 
 .app-nav-dining :is(.app-nav-links, .app-nav-auth) {
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-start;
-  gap: 1rem;
+  flex-wrap: nowrap;
+  gap: clamp(.5rem, 1.6svh, 1rem);
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .app-nav-dining .app-nav-panel :is(.app-nav-link, .app-nav-cart, .app-nav-logout, .app-nav-user) {
@@ -144,8 +165,7 @@
 
 .app-nav-dining .app-nav-auth {
   --group-delay: 900ms;
-  border-inline-start: 1px solid var(--line);
-  padding-inline-start: clamp(1rem, 2vw, 2rem);
+  max-inline-size: 14rem;
 }
 .app-nav-dining .app-nav-auth > :nth-child(2) { --n: 1; }
 .app-nav-dining .app-nav-auth > :nth-child(3) { --n: 2; }
@@ -156,10 +176,10 @@
   border: 0;
   letter-spacing: normal;
   text-transform: none;
-  font: 500 clamp(1.75rem, 4vw, 3.6rem)/1.14 var(--font-display);
+  font: 500 clamp(1.75rem, 3.2vw, 3.1rem)/1.14 var(--font-display);
 }
 
-.app-nav-dining .app-nav-auth .app-nav-link { font-size: clamp(1.35rem, 2.1vw, 1.8rem); }
+.app-nav-dining .app-nav-auth .app-nav-link { font-size: clamp(1.5rem, 2.45vw, 2.15rem); }
 .app-nav-dining .app-nav-link.is-active { text-underline-offset: .2em; text-decoration-thickness: 1px; }
 .app-nav-dining .app-nav-panel :is(a, button):hover { color: var(--sand); }
 .app-nav-dining .app-nav-cart,
@@ -173,17 +193,100 @@
   white-space: nowrap;
 }
 
+.dining-inner-page > .page {
+  box-sizing: border-box;
+  min-height: calc(100svh - var(--dining-header-height));
+  padding: clamp(2rem, 6vw, 5rem) var(--dining-gutter);
+  background: var(--dining-ivory);
+}
+
+.dining-inner-page > .page > .card {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1.15rem, 4vw, 2.75rem);
+  border-top: 2px solid var(--gold);
+  box-shadow: none;
+}
+
+.dining-inner-page > .page > .card h1 {
+  color: var(--dining-wine);
+  font-size: clamp(2.3rem, 5vw, 3.6rem);
+}
+
+.dining-inner-page .menu-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+
+.dining-inner-page :is(input, select, textarea) { border-color: #a68f81; }
+.dining-auth-page > .page > .card { max-width: 32rem; }
+
+.dining-footer {
+  background: var(--surface);
+  color: var(--dining-wine);
+  padding-inline: var(--dining-gutter);
+}
+
+.dining-footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  align-items: start;
+  gap: clamp(1.25rem, 5vw, 5rem);
+  max-width: var(--dining-content-width);
+  margin-inline: auto;
+  padding-block: clamp(2.25rem, 6vw, 5rem);
+  border-top: 1px solid var(--line);
+}
+
+.dining-footer a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.dining-footer nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem clamp(1rem, 4vw, 3rem);
+}
+.dining-footer nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--font-size-sm);
+}
+.dining-footer nav a:hover { text-decoration: underline; }
+.dining-footer-booking {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  justify-self: start;
+  border: 1px solid currentColor;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.dining-footer .dining-footer-booking:hover { background: var(--wine); color: var(--surface); }
+.dining-footer-brand {
+  font: 600 2.25rem/1.2 var(--font-display);
+  letter-spacing: .11em;
+}
+
 @media (max-width: 400px) {
   .app-nav-dining .app-nav-inner { column-gap: .5rem; }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 640px) {
+  .dining-footer-inner { grid-template-columns: minmax(0, 1fr); }
   .app-nav-dining .app-nav-panel {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline-start: max(var(--dining-gutter), 21vw);
+    --panel-edge: 0%;
+    --panel-slope: clamp(.75rem, 6vw, 2rem);
   }
-  .app-nav-dining .app-nav-panel::before { inset-inline-start: -18%; }
-  .app-nav-dining .app-nav-auth { border-inline-start: 0; padding-inline-start: 0; }
+  .app-nav-dining .app-nav-groups {
+    grid-template-columns: minmax(0, 1fr);
+    justify-self: stretch;
+  }
+  .app-nav-dining .app-nav-auth { border-block-start: 1px solid var(--line); padding-block-start: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -369,7 +369,7 @@ html.nav-locked { overflow: hidden; }
   --paper: var(--cream);
   --surface: #fffdf9;
   --line: #e5d9cb;
-  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-display: "Cormorant Garamond", "Times New Roman", serif;
 }
 
 .customer-theme :is(.card, .menu-item, .res-card, .order-card) {
