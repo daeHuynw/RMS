@@ -8,6 +8,7 @@ import { statusCopy } from './status.js'
 import { escapeHtml } from './utils.js'
 import { initDiningTransitions, restoreDiningTransition } from './dining-transition.js'
 import { mountDiningFooter } from './dining-footer.js'
+import { mountBackgroundMusic } from './background-music.js'
 
 const LINKS = [
   { href: '/home.html', label: ['Trang chủ', 'Home'], roles: null },
@@ -166,6 +167,8 @@ export async function mountAppNav() {
   })
 
   const toggle = el.querySelector('.app-nav-toggle')
+  const cashier = location.pathname === '/staff/orders.html' && me && hasAnyRole(me, ['STAFF', 'ADMIN'])
+  if (dining || cashier) mountBackgroundMusic(toggle, cashier ? 'cashier' : 'guest')
   const panel = el.querySelector('#app-nav-panel')
   const updateToggleLabel = () => {
     const label = el.classList.contains('is-open')

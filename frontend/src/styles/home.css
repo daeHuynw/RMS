@@ -75,10 +75,10 @@
 }
 
 .home-page .app-nav-dining.is-scrolled:not(.is-open) { background: transparent; }
-.home-page .app-nav-dining.is-scrolled:not(.is-open) :is(.app-nav-language, .app-nav-toggle) {
+.home-page .app-nav-dining.is-scrolled:not(.is-open) :is(.app-nav-language, .app-nav-toggle, .app-nav-sound) {
   background: var(--dining-ivory);
 }
-.home-page .app-nav-dining.is-scrolled.light-ink:not(.is-open) :is(.app-nav-language, .app-nav-toggle) {
+.home-page .app-nav-dining.is-scrolled.light-ink:not(.is-open) :is(.app-nav-language, .app-nav-toggle, .app-nav-sound) {
   background: var(--dining-dark);
 }
 .home-page .app-nav-dining .app-nav-panel { background: rgb(25 14 17 / .86); }
