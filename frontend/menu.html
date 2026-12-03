@@ -21,20 +21,23 @@
         </header>
 
         <p id="menu-error" class="error" role="alert" hidden></p>
-        <p id="menu-ok" class="ok" role="status" hidden></p>
         <p id="menu-loading" class="muted" data-en="Loading…">Đang tải…</p>
         <p id="order-hint" class="muted" role="status" hidden></p>
         <button id="order-context-retry" class="order-context-retry" type="button" data-en="Retry table check" hidden>Kiểm tra lại bàn</button>
 
         <div class="menu-layout" id="menu-layout" hidden>
-          <div class="menu-catalog">
-            <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories"></div>
-            <div id="menu-list" class="menu-list"></div>
-          </div>
+          <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories"></div>
           <div class="menu-stage" id="menu-stage" aria-hidden="true"></div>
+          <div id="menu-list" class="menu-list"></div>
         </div>
       </section>
+      <aside id="menu-feedback" class="menu-feedback" hidden>
+        <p id="menu-ok" class="ok" role="status" hidden></p>
+        <p id="menu-action-error" class="error" role="alert" hidden></p>
+        <button type="button" aria-label="Đóng thông báo" data-en-label="Dismiss notification">×</button>
+      </aside>
     </main>
+    <footer class="dining-footer" hidden></footer>
     <script type="module" src="/src/pages/menu/menu.js"></script>
   </body>
 </html>

@@ -121,19 +121,15 @@ try {
     await assertHeading(page, 'h1.is-in')
     const filter = page.locator('#menu-filters button').nth(1)
     await filter.click()
-    await page.locator('#menu-list').evaluate((list) => {
-      const animation = list.getAnimations()[0]
-      if (animation?.effect.getTiming().duration !== 500) throw new Error('Expected 500 ms category animation')
-      animation.pause()
-    })
     const duration = await page.locator('.menu-scene').last().evaluate((scene) =>
       scene.getAnimations()[0]?.effect.getTiming().duration)
-    assert.equal(duration, 800)
+    assert.equal(duration, 1000)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.waitForFunction(() => document.querySelector('#menu-list').getAnimations().length === 0)
-    assert.equal(await page.locator('.menu-scene').count(), 1)
+    await page.waitForFunction(() => document.querySelector('#menu-list').getAnimations({ subtree: true }).length === 0)
+    await page.waitForFunction(() => document.querySelectorAll('.menu-scene').length === 1)
     await page.locator('h1 .char').first().waitFor({ state: 'detached' })
     assert.equal(await page.locator('h1').innerText(), 'Menu')
+    await page.locator('#menu-filters button').first().click()
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await assertHeading(page, 'h1.is-in')
 
@@ -156,6 +152,33 @@ try {
     await page.close()
     console.log(`${width}px: headings, overlay, transitions, language, Back, and reduced motion passed`)
   }
+
+  const layout = await openPage(1920)
+  await layout.emulateMedia({ reducedMotion: 'reduce' })
+  await layout.goto(url('/home.html'))
+  await layout.locator('.app-nav-toggle').click()
+  for (const width of [1920, 1440, 1000, 960, 800, 641, 640, 390, 320]) {
+    await layout.setViewportSize({ width, height: width <= 390 ? 540 : 900 })
+    for (const language of ['en', 'vi']) {
+      await layout.locator(`[data-language="${language}"]`).click()
+      const { gap, x, sameRow, overflow } = await layout.locator('.app-nav-groups').evaluate((groups) => {
+        const links = groups.querySelector('.app-nav-links').getBoundingClientRect()
+        const account = groups.querySelector('.app-nav-auth').getBoundingClientRect()
+        return {
+          gap: account.left - links.right,
+          x: account.left - links.left,
+          sameRow: Math.abs(account.top - links.top) < 2,
+          overflow: document.documentElement.scrollWidth > innerWidth ||
+            groups.parentElement.scrollWidth > groups.parentElement.clientWidth,
+        }
+      })
+      assert.equal(overflow, false, `Navigation overflow at ${width}px in ${language}`)
+      if (width > 640) assert(sameRow && gap >= 31 && gap <= 65, `Navigation columns at ${width}px`)
+      else assert(!sameRow && Math.abs(x) < 2, `Stacked navigation at ${width}px`)
+    }
+  }
+  await layout.close()
+  console.log('1920–320px: bilingual navigation alignment and account grouping passed')
 
   const menu = await openPage(320, { hasTouch: true, isMobile: true })
   const pngs = await menu.evaluate(() => ['#821a32', '#526448'].map((color) => {
@@ -194,9 +217,11 @@ try {
   await menu.goto(url('/menu.html'))
   const filters = menu.locator('#menu-filters button')
   const stage = menu.locator('#menu-stage')
-  const webglCanvas = stage.locator('canvas')
-  await stage.locator('img:visible').waitFor()
+  const webglCanvas = stage.locator('.menu-transition')
+  await stage.locator('.menu-scene canvas').waitFor()
   await filters.nth(1).press('Enter')
+  await webglCanvas.waitFor()
+  await stage.locator('[data-scene="1"] img').waitFor()
   await menu.waitForFunction(() => performance.getEntriesByType('resource')
     .some((entry) => entry.name.endsWith('/motion-fixture/second.png')))
   await filters.nth(1).press('ArrowRight')
@@ -211,9 +236,16 @@ try {
   await menu.waitForFunction(() => document.querySelectorAll('#menu-stage .menu-scene').length === 1)
   assert.equal(await stage.locator('img').count(), 0)
   assert.equal(await filters.nth(3).getAttribute('aria-pressed'), 'true')
-  assert.equal(await menu.locator('#menu-list h2').textContent(), 'Món 3')
+  assert.deepEqual(await menu.locator('#menu-list h3').allTextContents(), ['Món 1', 'Món 2', 'Món 3'])
+  await menu.evaluate(() => document.querySelector('#menu-category-1').scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await menu.waitForFunction(() => document.querySelector('#menu-filters button:nth-child(2)').ariaPressed === 'true')
+  assert.equal(await stage.locator('.menu-scene').last().getAttribute('data-scene'), '1')
 
   await filters.nth(2).click()
+  await menu.waitForFunction(() => {
+    const section = document.querySelector('#menu-category-2')
+    return Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)) <= 2
+  })
   await stage.scrollIntoViewIfNeeded()
   const stageBox = await stage.boundingBox()
   const middle = Math.round(stageBox.y + stageBox.height / 2)
