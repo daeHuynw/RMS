@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/src/styles/dining.css" />
     <link rel="stylesheet" href="/src/styles/menu.css" />
     <link rel="stylesheet" href="/src/styles/orders.css" />
+    <link rel="stylesheet" href="/src/styles/reviews.css" />
   </head>
   <body class="customer-theme dining-page dining-menu-page">
     <main class="page menu-page">
@@ -25,6 +26,19 @@
         <p id="menu-loading" class="muted" data-en="Loading…">Đang tải…</p>
         <p id="order-hint" class="muted" role="status" hidden></p>
         <button id="order-context-retry" class="order-context-retry" type="button" data-en="Retry table check" hidden>Kiểm tra lại bàn</button>
+
+        <div id="menu-toolbar" class="menu-toolbar" hidden>
+          <input id="menu-search" class="menu-search" type="search" placeholder="Tìm món…" data-en-placeholder="Search dishes…" aria-label="Tìm món" data-en-label="Search dishes" />
+          <input id="menu-min-price" type="number" min="0" step="1000" placeholder="Giá từ" data-en-placeholder="Min price" aria-label="Giá từ" data-en-label="Min price" />
+          <input id="menu-max-price" type="number" min="0" step="1000" placeholder="Giá đến" data-en-placeholder="Max price" aria-label="Giá đến" data-en-label="Max price" />
+          <select id="menu-sort" aria-label="Sắp xếp" data-en-label="Sort">
+            <option value="default" data-en="Default order">Mặc định</option>
+            <option value="rating" data-en="Top rated">Đánh giá cao</option>
+            <option value="price-asc" data-en="Price: low to high">Giá tăng dần</option>
+            <option value="price-desc" data-en="Price: high to low">Giá giảm dần</option>
+            <option value="name" data-en="Name A–Z">Tên A–Z</option>
+          </select>
+        </div>
 
         <div class="menu-layout" id="menu-layout" hidden>
           <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories"></div>
