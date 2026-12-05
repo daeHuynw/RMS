@@ -1,0 +1,181 @@
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.rating-stars {
+  color: #b8860b;
+  letter-spacing: 1px;
+}
+
+.rating-num {
+  font-weight: 700;
+}
+
+.rating-empty {
+  color: var(--muted, #767676);
+  font-style: italic;
+}
+
+.menu-toolbar {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.menu-toolbar input,
+.menu-toolbar select {
+  margin-top: 0;
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .menu-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .menu-toolbar .menu-search {
+    grid-column: 1 / -1;
+  }
+}
+
+.menu-item-name {
+  all: unset;
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.menu-item-name:hover,
+.menu-item-name:focus-visible {
+  text-decoration: underline;
+}
+
+.menu-thumb-btn {
+  all: unset;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dish-dialog {
+  width: min(36rem, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  padding: 0;
+  border: 1px solid var(--line, #eee);
+}
+
+.dish-dialog::backdrop {
+  background: var(--scrim, rgb(34 34 34 / 0.5));
+}
+
+.dish-card {
+  position: relative;
+  padding: 24px;
+}
+
+.dish-card h2 {
+  margin: 8px 0 0;
+}
+
+.dish-card h3 {
+  margin: 20px 0 8px;
+  font-size: 1rem;
+}
+
+.dish-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: auto;
+  margin: 0;
+  padding: 2px 10px;
+  font-size: 1.4rem;
+  line-height: 1;
+  background: transparent;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+}
+
+.dish-photo {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+
+.dish-reviews {
+  display: grid;
+  gap: 12px;
+}
+
+.review {
+  padding-top: 10px;
+  border-top: 1px solid var(--line, #eee);
+}
+
+.review p {
+  margin: 4px 0;
+}
+
+.review-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-date {
+  font-size: 0.75rem;
+}
+
+.review-btn {
+  width: auto;
+  margin: 0 0 0 8px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+}
+
+.review-form {
+  margin: 8px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--line, #eee);
+}
+
+.star-picker {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star-picker button {
+  width: auto;
+  margin: 0;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: #ccc;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.star-picker button.on {
+  color: #b8860b;
+}
+
+.review-form textarea {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.review-done {
+  margin-left: 8px;
+  color: var(--ok, #6b7c3d);
+  font-size: 0.8rem;
+}
+
+.admin-table [data-toggle] {
+  width: auto;
+  margin: 0;
+  white-space: nowrap;
+}
