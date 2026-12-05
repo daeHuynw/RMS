@@ -9,6 +9,7 @@ import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../
 import { bindOrderContext } from '../orders/order-context.js'
 import { bindMenuScroll } from './menu-scroll.js'
 import { createMenuStage } from './menu-stage.js'
+import { loadRatings, openDishDialog, ratingBadge } from './reviews.js'
 import '../../effects.js'
 
 const account = mountAppNav()
@@ -28,10 +29,17 @@ const gotoCart = document.getElementById('goto-cart')
 const contextRetry = document.getElementById('order-context-retry')
 const layoutEl = document.getElementById('menu-layout')
 const stageEl = document.getElementById('menu-stage')
+const toolbarEl = document.getElementById('menu-toolbar')
+const searchEl = document.getElementById('menu-search')
+const minPriceEl = document.getElementById('menu-min-price')
+const maxPriceEl = document.getElementById('menu-max-price')
+const sortEl = document.getElementById('menu-sort')
 
 let stepCategory
 let feedbackTimer
 let lastAction
+let ratings = new Map()
+const itemsById = new Map()
 /** @type {{ reservationId:number, tableId:number, tableCode:string, tableSessionId:number } | null} */
 let orderContext = null
 /** Khách / ADMIN đã đăng nhập mới có Thêm giỏ, Đặt ngay; STAFF/KITCHEN chỉ xem. */
@@ -164,19 +172,71 @@ function renderItems(container, items) {
     const row = document.createElement('article')
     row.className = 'menu-item'
     row.dataset.menuItem = item.id
+    row.dataset.id = item.id
+    row.dataset.index = itemsById.size
+    itemsById.set(item.id, item)
     const img = item.imageUrl
       ? `<img class="menu-thumb" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" />`
       : ``
     row.innerHTML = `
       ${img}
       <div class="menu-item-body">
-        <h3>${copy(item.name, menuEnglish(item.name))}</h3>
+        <h3><button type="button" class="menu-item-name" data-detail="${item.id}">${copy(item.name, menuEnglish(item.name))}</button></h3>
+        ${ratingBadge(ratings.get(item.id))}
         <p class="muted">${copy(item.description, menuEnglish(item.description))}</p>
         ${itemActions(item)}
       </div>
       <p class="price">${moneyCopy(item.price)}</p>
     `
     container.append(row)
+  }
+}
+
+function matches(item) {
+  const keyword = searchEl.value.trim().toLocaleLowerCase('vi')
+  const min = minPriceEl.value === '' ? null : Number(minPriceEl.value)
+  const max = maxPriceEl.value === '' ? null : Number(maxPriceEl.value)
+  if (keyword && !`${item.name} ${item.description || ''}`.toLocaleLowerCase('vi').includes(keyword)) return false
+  const price = Number(item.price)
+  if (min != null && price < min) return false
+  if (max != null && price > max) return false
+  return true
+}
+
+function compareRows(a, b) {
+  const x = itemsById.get(Number(a.dataset.id))
+  const y = itemsById.get(Number(b.dataset.id))
+  const original = Number(a.dataset.index) - Number(b.dataset.index)
+  const avg = (item) => ratings.get(item.id)?.average ?? 0
+  const count = (item) => ratings.get(item.id)?.count ?? 0
+  switch (sortEl.value) {
+    case 'rating': return avg(y) - avg(x) || count(y) - count(x) || original
+    case 'price-asc': return Number(x.price) - Number(y.price) || original
+    case 'price-desc': return Number(y.price) - Number(x.price) || original
+    case 'name': return x.name.localeCompare(y.name, 'vi') || original
+    default: return original
+  }
+}
+
+function applyToolbar() {
+  const groups = listEl.querySelectorAll('.menu-section')
+  for (const group of groups.length ? groups : [listEl]) {
+    const rows = [...group.querySelectorAll(':scope > .menu-item')]
+    if (!rows.length) continue
+    let shown = 0
+    for (const row of rows.sort(compareRows)) {
+      row.hidden = !matches(itemsById.get(Number(row.dataset.id)))
+      if (!row.hidden) shown++
+      group.append(row)
+    }
+    let empty = group.querySelector(':scope > .menu-no-match')
+    if (!empty) {
+      empty = document.createElement('p')
+      empty.className = 'muted menu-no-match'
+      setCopy(empty, 'Không có món phù hợp.', 'No matching dishes.')
+      group.append(empty)
+    }
+    empty.hidden = shown > 0
   }
 }
 
@@ -194,6 +254,13 @@ listEl.addEventListener('error', ({ target }) => {
 }, true)
 
 listEl.addEventListener('click', async (event) => {
+  const detailBtn = event.target.closest?.('[data-detail]')
+  if (detailBtn) {
+    const id = Number(detailBtn.getAttribute('data-detail'))
+    const item = itemsById.get(id)
+    if (item) void openDishDialog(item, ratings.get(id))
+    return
+  }
   const cartBtn = event.target.closest?.('[data-cart]')
   const orderBtn = event.target.closest?.('[data-order]')
   if (cartBtn || orderBtn) lastAction = cartBtn || orderBtn
@@ -272,12 +339,19 @@ async function load() {
   retryMenu.hidden = errorEl.hidden = true
   loadingEl.hidden = false
   try {
-    const catalog = await api('/menu', { anonymous: true })
+    const [catalog, loadedRatings] = await Promise.all([api('/menu', { anonymous: true }), loadRatings()])
+    ratings = loadedRatings
     loadingEl.hidden = true
     renderCatalog(catalog)
+    toolbarEl.hidden = false
+    applyToolbar()
   } catch (err) {
     loadingEl.hidden = true
     showCopy(errorEl, apiFeedback(err, ['Không tải được thực đơn', 'Could not load the menu']))
     errorEl.hidden = retryMenu.hidden = false
   }
+}
+
+for (const el of [searchEl, minPriceEl, maxPriceEl, sortEl]) {
+  el.addEventListener(el === sortEl ? 'change' : 'input', applyToolbar)
 }
