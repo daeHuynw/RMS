@@ -27,6 +27,7 @@ const LINKS = [
   { href: '/admin/categories.html', label: ['Danh mục', 'Categories'], roles: ['ADMIN'] },
   { href: '/admin/tables.html', label: ['Bàn', 'Tables'], roles: ['ADMIN'] },
   { href: '/admin/discounts.html', label: ['Giảm giá', 'Discounts'], roles: ['ADMIN'] },
+  { href: '/admin/reviews.html', label: ['Đánh giá', 'Reviews'], roles: ['ADMIN'] },
   { href: '/admin/settings.html', label: ['Cài đặt', 'Settings'], roles: ['ADMIN'] },
   { href: '/admin/audit.html', label: ['Nhật ký', 'Audit'], roles: ['ADMIN'] },
 ]

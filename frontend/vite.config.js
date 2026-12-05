@@ -71,6 +71,7 @@ export default defineConfig({
         adminCategories: resolve(import.meta.dirname, 'admin/categories.html'),
         adminTables: resolve(import.meta.dirname, 'admin/tables.html'),
         adminDiscounts: resolve(import.meta.dirname, 'admin/discounts.html'),
+        adminReviews: resolve(import.meta.dirname, 'admin/reviews.html'),
         adminSettings: resolve(import.meta.dirname, 'admin/settings.html'),
         adminAudit: resolve(import.meta.dirname, 'admin/audit.html'),
       },
