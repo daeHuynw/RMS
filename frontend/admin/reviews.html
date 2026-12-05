@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-en="Admin · Dish reviews — RMS">Admin · Đánh giá món — RMS</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/styles/admin.css" />
+    <link rel="stylesheet" href="/src/styles/reviews.css" />
+  </head>
+  <body>
+    <main class="page admin-page">
+      <section class="card admin-shell">
+        <header class="admin-header">
+          <div>
+            <h1 data-en="Dish reviews">Đánh giá món</h1>
+            <p class="muted" data-en="Hide spam or inappropriate reviews · hidden reviews are not shown on the menu and do not count toward the average">Ẩn review spam / không phù hợp · review bị ẩn không hiện trên thực đơn và không tính vào điểm trung bình</p>
+          </div>
+          <nav class="admin-nav">
+            <a href="/admin/menu.html" data-en="Dish">Món</a>
+            <a href="/menu.html" data-en="Menu">Thực đơn</a>
+            <a href="/" data-en="Home">Trang chủ</a>
+          </nav>
+        </header>
+
+        <p id="error" class="error" role="alert" hidden></p>
+        <p id="ok" class="ok" role="status" hidden></p>
+
+        <div class="menu-toolbar">
+          <input id="filter-text" type="search" placeholder="Lọc theo món / khách / nội dung…" data-en-placeholder="Filter by dish / guest / text…" aria-label="Lọc" data-en-label="Filter" />
+          <select id="filter-stars" aria-label="Số sao" data-en-label="Stars">
+            <option value="" data-en="Any rating">Mọi số sao</option>
+            <option value="5" data-en="5 stars">5 sao</option>
+            <option value="4" data-en="4 stars">4 sao</option>
+            <option value="3" data-en="3 stars">3 sao</option>
+            <option value="2" data-en="2 stars">2 sao</option>
+            <option value="1" data-en="1 star">1 sao</option>
+          </select>
+          <select id="filter-visibility" aria-label="Trạng thái" data-en-label="Visibility">
+            <option value="" data-en="All">Tất cả</option>
+            <option value="shown" data-en="Visible">Đang hiện</option>
+            <option value="hidden" data-en="Hidden">Đã ẩn</option>
+          </select>
+          <p id="summary" class="muted"></p>
+        </div>
+
+        <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
+        <table class="admin-table" id="review-table" hidden>
+          <thead>
+            <tr>
+              <th data-en="Dish">Món</th>
+              <th data-en="Guest">Khách</th>
+              <th data-en="Stars">Sao</th>
+              <th data-en="Comment">Nội dung</th>
+              <th data-en="Date">Ngày</th>
+              <th data-en="Status">TT</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="review-body"></tbody>
+        </table>
+      </section>
+    </main>
+    <script type="module" src="/src/pages/admin/reviews.js"></script>
+  </body>
+</html>
