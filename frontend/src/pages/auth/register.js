@@ -2,15 +2,14 @@ import { apiFeedback } from '../../feedback.js'
 import { setCopy, showCopy } from '../../localize.js'
 import { api } from '../../api.js'
 import { mountAppNav } from '../../nav.js'
-import { RESERVATION_LOGIN_PATH } from '../reservations/reservation-entry.js'
+import { authQuery } from '../../auth-return.js'
 
 await mountAppNav()
 
 const form = document.querySelector('#register-form')
 const submit = form.querySelector('button[type="submit"]')
 const error = document.querySelector('#error')
-const booking = new URLSearchParams(location.search).get('next') === 'reservations'
-const loginPath = booking ? RESERVATION_LOGIN_PATH : '/login.html'
+const loginPath = `/login.html${authQuery()}`
 document.querySelector('#register-login-link').href = loginPath
 
 form.addEventListener('submit', async (event) => {

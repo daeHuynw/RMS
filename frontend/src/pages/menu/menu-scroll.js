@@ -1,4 +1,5 @@
-export function bindMenuScroll({ filters, sections, stage, reducedMotion, images }) {
+export function bindMenuScroll({ filters, scrollport, sections, stage, reducedMotion, images }) {
+  const desktop = matchMedia('(min-width: 1000px) and (min-height: 521px)')
   const buttons = [...filters.children]
   const headings = sections.map((section) => section.firstElementChild)
   const unseenHeadings = new Set(headings)
@@ -8,9 +9,8 @@ export function bindMenuScroll({ filters, sections, stage, reducedMotion, images
   let scrollingTo
   let scrollTimer
 
-  function revealVisibleHeadings(visibleTop, targetIndex) {
+  function revealVisibleHeadings(visibleTop, visibleBottom, targetIndex) {
     const destination = headings[targetIndex - 1]
-    const visibleBottom = document.documentElement.clientHeight
     for (const heading of unseenHeadings) {
       if (destination && heading !== destination) continue
       const bounds = heading.getBoundingClientRect()
@@ -47,17 +47,26 @@ export function bindMenuScroll({ filters, sections, stage, reducedMotion, images
     stage.preload(images[index + 1])
   }
 
-  function sync(targetIndex) {
+  function sync(targetIndex, readCategory = true) {
     scrollFrame = 0
     if (scrollingTo != null || !sections.length) return
-    const readingLine = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 4
-    let index = 0
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top > readingLine) break
-      index++
+    const desktopBounds = desktop.matches ? scrollport.getBoundingClientRect() : null
+    const margin = parseFloat(getComputedStyle(sections[0]).scrollMarginTop)
+    const readingLine = (desktopBounds?.top ?? 0) + margin + 4
+    const visibleTop = Math.max(0, desktopBounds?.top ?? readingLine - 4, filters.getBoundingClientRect().bottom)
+    const visibleBottom = Math.min(document.documentElement.clientHeight, desktopBounds?.bottom ?? Infinity)
+    if (readCategory) {
+      let index = 0
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top > readingLine) break
+        index++
+      }
+      if (desktopBounds && scrollport.scrollTop > 0 && scrollport.scrollHeight - scrollport.clientHeight - scrollport.scrollTop <= 1) {
+        index = sections.length
+      }
+      activate(desktopBounds && targetIndex != null ? targetIndex : index)
     }
-    activate(index)
-    revealVisibleHeadings(Math.max(readingLine - 4, filters.getBoundingClientRect().bottom), targetIndex)
+    revealVisibleHeadings(visibleTop, visibleBottom, targetIndex)
   }
 
   function settle() {
@@ -73,7 +82,11 @@ export function bindMenuScroll({ filters, sections, stage, reducedMotion, images
     activate(index)
     scrollingTo = index
     const section = sections[index - 1]
-    if (section) section.scrollIntoView({ block: 'start', behavior })
+    if (desktop.matches) {
+      const top = section ? scrollport.scrollTop + section.getBoundingClientRect().top
+        - scrollport.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop) : 0
+      scrollport.scrollTo({ top, behavior })
+    } else if (section) section.scrollIntoView({ block: 'start', behavior })
     else scrollTo({ top: 0, behavior })
     clearTimeout(scrollTimer)
     if (behavior === 'instant') settle()
@@ -91,15 +104,29 @@ export function bindMenuScroll({ filters, sections, stage, reducedMotion, images
     })
   })
 
-  addEventListener('scroll', () => {
+  function onCatalogScroll() {
     if (scrollingTo != null) {
       clearTimeout(scrollTimer)
       scrollTimer = setTimeout(settle, 140)
     } else if (!scrollFrame) scrollFrame = requestAnimationFrame(() => sync())
+  }
+  scrollport.addEventListener('scroll', onCatalogScroll, { passive: true })
+  scrollport.addEventListener('wheel', () => {
+    if (scrollingTo == null) return
+    clearTimeout(scrollTimer)
+    scrollingTo = undefined
   }, { passive: true })
-  addEventListener('wheel', settle, { passive: true })
+  addEventListener('scroll', () => {
+    if (!desktop.matches) onCatalogScroll()
+    else if (!scrollFrame) scrollFrame = requestAnimationFrame(() => sync(undefined, false))
+  }, { passive: true })
   addEventListener('resize', settle)
   addEventListener('pageshow', settle)
+  function syncTabStop() {
+    scrollport.tabIndex = desktop.matches ? 0 : -1
+  }
+  syncTabStop()
+  desktop.addEventListener('change', syncTabStop)
   reducedMotion.addEventListener('change', ({ matches }) => {
     if (!matches) return
     headingAnimations.forEach((animation) => animation.cancel())

@@ -295,7 +295,6 @@
     column-gap: .35rem;
     padding-inline: clamp(.65rem, 4vw, 1rem);
   }
-  .app-nav-dining .app-nav-language button { min-width: 27px; }
   .app-nav-dining .app-nav-cart-header {
     min-width: 0;
     padding-inline: .35rem;
@@ -305,6 +304,12 @@
 }
 
 @media (max-width: 640px) {
+  .app-nav-dining .app-nav-language { padding: 0; gap: 0; }
+  .app-nav-dining .app-nav-language button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
   .dining-footer-inner { grid-template-columns: minmax(0, 1fr); }
   .app-nav-dining .app-nav-panel {
     --panel-edge: 0%;

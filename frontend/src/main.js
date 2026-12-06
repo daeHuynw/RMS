@@ -3,17 +3,17 @@ import { setCopy, showCopy } from './localize.js'
 import { api, saveTokens, clearTokens, accessToken } from './api.js'
 import { fetchMe, hasAnyRole, homePathFor } from './auth.js'
 import { mountAppNav } from './nav.js'
-import { RESERVATION_RESUME_PATH } from './pages/reservations/reservation-entry.js'
+import { authQuery, currentAuthDestination } from './auth-return.js'
 
 const form = document.querySelector('#login-form')
 const error = document.querySelector('#error')
 const submit = form.querySelector('button[type="submit"]')
-const booking = new URLSearchParams(location.search).get('next') === 'reservations'
-if (booking) document.querySelector('#login-register-link').href = '/register.html?next=reservations'
+const returnTo = currentAuthDestination()
+document.querySelector('#login-register-link').href = `/register.html${authQuery()}`
 
 function destination(user) {
-  if (booking && hasAnyRole(user, ['CUSTOMER', 'ADMIN'])) {
-    return RESERVATION_RESUME_PATH
+  if (returnTo && hasAnyRole(user, ['CUSTOMER', 'ADMIN'])) {
+    return returnTo
   }
   return homePathFor(user)
 }

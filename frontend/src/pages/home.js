@@ -1,13 +1,12 @@
 import { mountAppNav } from '../nav.js'
 import { hasAnyRole } from '../auth.js'
 import { onLanguageChange } from '../i18n.js'
-import { showCopy, translated } from '../localize.js'
+import { translated } from '../localize.js'
 import { statusText } from '../status.js'
 import { escapeHtml } from '../utils.js'
 import { reveal } from '../effects.js'
-import { navigateWithDiningTransition } from '../dining-transition.js'
 import { initHomeMotion } from './home-motion.js'
-import { HOME_RESERVATION_PATH, restaurantInstant, restaurantLocal, saveReservationDraft } from './reservations/reservation-entry.js'
+import { initHomeContact } from './home-contact.js'
 
 const titleEl = document.querySelector('#home-title')
 const subEl = document.querySelector('#home-sub')
@@ -40,79 +39,9 @@ const ghostBtn = (href, label) =>
   `<a class="btn-ghost" href="${href}">${escapeHtml(label)}</a>`
 
 const scheduleMotionUpdate = initHomeMotion()
-const contactForm = document.querySelector('#home-contact-form')
-const contactError = document.querySelector('#home-contact-error')
-const notes = contactForm.elements.specialRequest
-const buttonLetters = contactForm.querySelector('.home-contact-button-letters')
-const visitDate = contactForm.elements.date
-visitDate.min = restaurantLocal(new Date()).slice(0, 10)
-contactForm.elements.startTime.addEventListener('change', () => {
-  const { startTime, endTime } = contactForm.elements
-  if (!startTime.value || endTime.value) return
-  const [hours, minutes] = startTime.value.split(':').map(Number)
-  const suggested = Math.min(hours * 60 + minutes + 120, 1439)
-  endTime.value = `${String(Math.floor(suggested / 60)).padStart(2, '0')}:${String(suggested % 60).padStart(2, '0')}`
-})
+const email = import.meta.env.VITE_RMS_RESTAURANT_EMAIL?.trim()
+initHomeContact(email)
 
-function renderButtonLetters() {
-  const label = translated('Tìm bàn', 'Find a Table')
-  const characters = typeof Intl.Segmenter === 'function'
-    ? Array.from(new Intl.Segmenter(document.documentElement.lang).segment(label), ({ segment }) => segment)
-    : Array.from(label)
-  buttonLetters.replaceChildren(...characters.map((character, index) => {
-    const span = document.createElement('span')
-    span.style.setProperty('--letter-delay', `${index * 45}ms`)
-    span.textContent = character
-    return span
-  }))
-}
-renderButtonLetters()
-onLanguageChange(renderButtonLetters)
-
-if (!CSS.supports('field-sizing', 'content')) {
-  const resizeNotes = () => {
-    notes.style.height = 'auto'
-    notes.style.height = `${notes.scrollHeight + 2}px`
-  }
-  notes.addEventListener('input', resizeNotes)
-  addEventListener('resize', resizeNotes)
-}
-
-contactForm.addEventListener('input', () => { contactError.hidden = true })
-contactForm.addEventListener('submit', (event) => {
-  event.preventDefault()
-  const fields = contactForm.elements
-  const start = `${fields.date.value}T${fields.startTime.value}`
-  const end = `${fields.date.value}T${fields.endTime.value}`
-  if (restaurantInstant(start) <= new Date()) {
-    showCopy(contactError, ['Chọn giờ đến trong tương lai theo giờ nhà hàng.', 'Choose a future arrival in the restaurant’s time zone.'])
-    contactError.hidden = false
-    fields.startTime.focus()
-    return
-  }
-  if (restaurantInstant(end) <= restaurantInstant(start)) {
-    showCopy(contactError, ['Bạn vui lòng chọn giờ kết thúc sau giờ bắt đầu.', 'Please select an end time after the start time.'])
-    contactError.hidden = false
-    fields.endTime.focus()
-    return
-  }
-  try {
-    saveReservationDraft({
-      start,
-      end,
-      guestCount: fields.guestCount.value,
-      specialRequest: fields.specialRequest.value,
-    })
-  } catch {
-    showCopy(contactError, [
-      'Tab này không lưu được thông tin. Vui lòng mở mục Đặt bàn để tìm bàn.',
-      'This tab could not save your details. Open Reservation to find a table.',
-    ])
-    contactError.hidden = false
-    return
-  }
-  if (!navigateWithDiningTransition(HOME_RESERVATION_PATH)) location.assign(HOME_RESERVATION_PATH)
-})
 
 const me = await mountAppNav()
 const isOps = me != null && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
@@ -145,7 +74,6 @@ if (isOps) {
   }
   const address = import.meta.env.VITE_RMS_RESTAURANT_ADDRESS?.trim()
   const hours = import.meta.env.VITE_RMS_RESTAURANT_HOURS?.trim()
-  const email = import.meta.env.VITE_RMS_RESTAURANT_EMAIL?.trim()
   document.querySelector('#restaurant-contact').hidden = !(address || hours || email)
   if (address || hours || email) {
     for (const [id, value] of [['restaurant-address', address], ['restaurant-hours', hours], ['restaurant-email', email]]) {

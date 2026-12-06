@@ -13,7 +13,7 @@ const errorEl = document.querySelector('#error')
 const loadingEl = document.querySelector('#loading')
 const listEl = document.querySelector('#order-list')
 
-await requireCustomer()
+await requireCustomer({ loginRedirect: '/login.html?next=orders' })
 
 try {
   const rows = await api('/orders/my')

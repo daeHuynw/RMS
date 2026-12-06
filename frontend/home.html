@@ -69,38 +69,78 @@
       </section>
       <section class="home-contact" id="contact" tabindex="-1" aria-labelledby="contact-title" data-home-scene data-guest-home>
         <header>
-          <h2 class="home-section-title" id="contact-title" data-split data-en="Find a table">Tìm bàn</h2>
+          <h2 class="home-section-title" id="contact-title" data-split data-en="Contact Us">Liên hệ</h2>
         </header>
         <form class="home-contact-form" id="home-contact-form" method="post">
-          <p class="home-contact-note" data-en="Let us know when you would like to dine and how many guests will be joining you.">Bạn muốn ghé lúc nào và đi cùng bao nhiêu người? Hãy cho chúng tôi biết để tìm bàn phù hợp.</p>
-          <p class="home-contact-note" data-en="All times are local to the restaurant (UTC+7).">Giờ hiển thị theo giờ nhà hàng (UTC+7).</p>
-          <label for="contact-date">
-            <span data-en="Date of Visit">Ngày đến</span>
-            <span class="home-field"><input id="contact-date" name="date" type="date" required /><span class="home-field-border" aria-hidden="true"></span></span>
+          <label for="contact-topic" id="contact-topic-label" hidden>
+            <span data-en="Subject">Chủ đề</span>
+            <span class="home-field">
+              <select id="contact-topic" name="topic" autocomplete="off">
+                <option value="reservation" data-en="Reservations">Đặt bàn</option>
+                <option value="enquiry" data-en="General enquiry">Liên hệ khác</option>
+              </select>
+              <span class="home-field-border" aria-hidden="true"></span>
+            </span>
           </label>
-          <div class="home-contact-hours">
-            <label for="contact-start">
-              <span data-en="Start Time">Giờ bắt đầu</span>
-              <span class="home-field"><input id="contact-start" name="startTime" type="time" required /><span class="home-field-border" aria-hidden="true"></span></span>
+          <fieldset id="contact-reservation" class="home-contact-fields">
+            <legend class="sr-only" data-en="Reservation details">Thông tin đặt bàn</legend>
+            <div class="home-contact-row">
+              <label for="contact-date">
+                <span data-en="Date of visit">Ngày đến</span>
+                <span class="home-field"><input id="contact-date" name="date" type="date" required /><span class="home-field-border" aria-hidden="true"></span></span>
+              </label>
+              <label for="contact-guests">
+                <span data-en="Number of guests">Số khách</span>
+                <span class="home-field"><input id="contact-guests" name="guestCount" type="number" min="1" max="2147483647" value="2" required /><span class="home-field-border" aria-hidden="true"></span></span>
+              </label>
+            </div>
+            <div class="home-contact-row">
+              <label for="contact-start">
+                <span data-en="Start time">Giờ bắt đầu</span>
+                <span class="home-field"><input id="contact-start" name="startTime" type="time" aria-describedby="contact-timezone" required /><span class="home-field-border" aria-hidden="true"></span></span>
+              </label>
+              <label for="contact-end">
+                <span data-en="End time">Giờ kết thúc</span>
+                <span class="home-field"><input id="contact-end" name="endTime" type="time" aria-describedby="contact-timezone" required /><span class="home-field-border" aria-hidden="true"></span></span>
+              </label>
+              <p id="contact-timezone" class="home-contact-note" data-en="Restaurant time (UTC+7)">Giờ nhà hàng (UTC+7)</p>
+            </div>
+            <label for="contact-notes">
+              <span data-en="Special requests (optional)">Yêu cầu đặc biệt (không bắt buộc)</span>
+              <span class="home-field"><textarea id="contact-notes" name="specialRequest" maxlength="500" rows="3"></textarea><span class="home-field-border" aria-hidden="true"></span></span>
             </label>
-            <label for="contact-end">
-              <span data-en="End Time">Giờ kết thúc</span>
-              <span class="home-field"><input id="contact-end" name="endTime" type="time" required /><span class="home-field-border" aria-hidden="true"></span></span>
+          </fieldset>
+          <fieldset id="contact-enquiry" class="home-contact-fields" hidden disabled>
+            <legend class="sr-only" data-en="Enquiry details">Thông tin liên hệ</legend>
+            <div class="home-contact-row">
+              <label for="contact-name">
+                <span data-en="Full name">Họ và tên</span>
+                <span class="home-field"><input id="contact-name" name="guestName" autocomplete="name" maxlength="120" required /><span class="home-field-border" aria-hidden="true"></span></span>
+              </label>
+              <label for="contact-email">
+                <span data-en="Your email">Email liên hệ</span>
+                <span class="home-field"><input id="contact-email" name="guestEmail" type="email" autocomplete="email" maxlength="254" required /><span class="home-field-border" aria-hidden="true"></span></span>
+              </label>
+            </div>
+            <label for="contact-phone">
+              <span data-en="Phone (optional)">Điện thoại (không bắt buộc)</span>
+              <span class="home-field"><input id="contact-phone" name="guestPhone" type="tel" autocomplete="tel" maxlength="32" /><span class="home-field-border" aria-hidden="true"></span></span>
             </label>
-          </div>
-          <label for="contact-guests">
-            <span data-en="Number of Guests">Số khách</span>
-            <span class="home-field"><input id="contact-guests" name="guestCount" type="number" min="1" max="2147483647" value="2" required /><span class="home-field-border" aria-hidden="true"></span></span>
-          </label>
-          <label for="contact-notes">
-            <span data-en="Notes for Our Team">Ghi chú</span>
-            <span class="home-field"><textarea id="contact-notes" name="specialRequest" maxlength="500" rows="3"></textarea><span class="home-field-border" aria-hidden="true"></span></span>
-          </label>
+            <label for="contact-message">
+              <span data-en="Message">Lời nhắn</span>
+              <span class="home-field"><textarea id="contact-message" name="message" maxlength="1000" rows="3" required></textarea><span class="home-field-border" aria-hidden="true"></span></span>
+            </label>
+            <div class="home-contact-recipient">
+              <a id="contact-recipient"></a>
+              <button id="contact-copy-email" type="button" data-en="Copy email">Sao chép email</button>
+            </div>
+          </fieldset>
           <p class="error" id="home-contact-error" role="alert" hidden></p>
-          <button type="submit" class="home-contact-button" aria-label="Tìm bàn" data-en-label="Find a Table">
-            <span class="home-contact-button-label" aria-hidden="true" data-en="Find a Table">Tìm bàn</span>
+          <button type="submit" class="home-contact-button">
+            <span class="home-contact-button-label" data-en="Check availability">Tìm bàn trống</span>
             <span class="home-contact-button-letters" aria-hidden="true"></span>
           </button>
+          <p id="home-contact-status" class="home-contact-note" role="status" hidden></p>
         </form>
       </section>
       <section class="home-contact-details" id="restaurant-contact" aria-labelledby="restaurant-contact-title" data-guest-home hidden>

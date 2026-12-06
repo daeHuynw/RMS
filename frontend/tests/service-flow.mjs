@@ -110,9 +110,25 @@ try {
   assert.equal(await visitor.locator('#menu-filters [aria-pressed="true"]').count(), 1)
   await visitor.waitForFunction(() => {
     const section = document.querySelector('#menu-category-2')
-    return Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)) <= 2
+    const panel = document.querySelector('#menu-scrollport')
+    const top = section.getBoundingClientRect().top - panel.getBoundingClientRect().top
+    const target = Math.min(panel.scrollHeight - panel.clientHeight,
+      panel.scrollTop + top - parseFloat(getComputedStyle(section).scrollMarginTop))
+    return Math.abs(panel.scrollTop - target) <= 2 && scrollY === 0
   })
   assert.equal(await visitor.locator('#menu-stage .menu-scene').last().getAttribute('data-scene'), '2')
+  await filters.first().press('Enter')
+  await visitor.waitForFunction(() => document.querySelector('#menu-scrollport').scrollTop === 0
+    && document.querySelectorAll('#menu-stage .menu-scene').length === 1)
+  const stageBox = await visitor.locator('#menu-stage').boundingBox()
+  await visitor.mouse.move(stageBox.x + stageBox.width / 2, stageBox.y + stageBox.height / 2)
+  await visitor.mouse.wheel(0, 120)
+  await visitor.waitForFunction(() => document.querySelector('#menu-scrollport').scrollTop > 0)
+  assert.equal(await visitor.evaluate(() => scrollY), 0)
+  await visitor.locator('#menu-scrollport').evaluate((panel) => { panel.scrollTop = panel.scrollHeight })
+  await visitor.waitForFunction(() => document.querySelector('#menu-filters button:last-child').ariaPressed === 'true')
+  await visitor.mouse.wheel(0, 500)
+  await visitor.waitForFunction(() => scrollY > 0)
   console.log('Desktop chapter reveals, live translation, menu keyboard navigation and category motion passed')
 
   const customer = await newPage({ width: 390, height: 844 }, 'reduce')
@@ -213,7 +229,9 @@ try {
   assert.match(await customer.locator('#order-hint').innerText(), /server encountered an error/)
   await customer.getByRole('button', { name: 'Retry table check' }).click()
   await customer.locator('[data-order]').first().waitFor()
-  await customer.locator('[data-cart]').first().click()
+  const addDish = customer.locator('[data-cart]').first()
+  const dish = await addDish.evaluate((button) => ({ id: Number(button.dataset.cart), price: Number(button.dataset.price) }))
+  await addDish.click()
   await failNextRequest(customer, '/orders/context')
   await customer.locator('#app-nav-cart').click()
   await customer.waitForURL('**/cart.html')
@@ -244,6 +262,8 @@ try {
     releaseOrder.resolve()
   }
   const order = await placing
+  assert.equal(order.items[0].menuItemId, dish.id)
+  assert.equal(order.items[0].unitPrice, dish.price)
   assert.equal(order.items[0].quantity, 2)
   await customer.waitForFunction(() => document.querySelector('.cart-qty > span')?.textContent === '1')
   await customer.locator('#last-order').waitFor()

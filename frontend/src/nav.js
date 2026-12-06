@@ -1,5 +1,6 @@
 import { getLanguage, onLanguageChange } from './i18n.js'
 import { changeLanguage } from './language-motion.js'
+import { authQuery } from './auth-return.js'
 import './validation.js'
 import { copy, setCopy, translated } from './localize.js'
 import { SERVER_UNREACHABLE, fetchMe, hasAnyRole, logoutAndRedirect, showPageError } from './auth.js'
@@ -133,8 +134,7 @@ export async function mountAppNav() {
   }
   const operations = me && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
   const dining = document.body.classList.contains('dining-page') && !operations
-  const authPage = ['/login.html', '/register.html'].includes(location.pathname)
-  const next = authPage && new URLSearchParams(location.search).get('next') === 'reservations' ? '?next=reservations' : ''
+  const next = authQuery()
   el.classList.toggle('app-nav-dining', dining)
   el.innerHTML = render(me, failed, dining, next)
   if (dining) mountDiningFooter(me, next)

@@ -28,10 +28,12 @@
 
         <div class="menu-layout" id="menu-layout" hidden>
           <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories"></div>
-          <div class="menu-stage" id="menu-stage" aria-hidden="true">
-            <div class="menu-stage-visual"></div>
+          <div class="menu-scrollport" id="menu-scrollport" role="region" aria-label="Danh sách món" data-en-label="Dish list" tabindex="0">
+            <div id="menu-list" class="menu-list"></div>
+            <div class="menu-stage" id="menu-stage" aria-hidden="true">
+              <div class="menu-stage-visual"></div>
+            </div>
           </div>
-          <div id="menu-list" class="menu-list"></div>
         </div>
       </section>
       <aside id="menu-feedback" class="menu-feedback" hidden>

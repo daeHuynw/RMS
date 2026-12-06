@@ -22,6 +22,7 @@ const availabilityEl = document.querySelector('#availability')
 const searchStatus = document.querySelector('#availability-status')
 const mineList = document.querySelector('#mine-list')
 const loadingEl = document.querySelector('#loading')
+const areaNames = new Map([['Tầng 1', 'First floor'], ['Sân vườn', 'Garden']])
 
 let activeSearch
 let lookup
@@ -128,7 +129,7 @@ async function searchTables({ preferredTableId, keepFeedback = false } = {}) {
       row.innerHTML = `
         <div>
           <strong>${escapeHtml(t.tableCode)}</strong>
-          <span class="muted"> · ${t.capacity} ${copy('ghế', 'seats')} · ${escapeHtml(t.area || '')}</span>
+          <span class="muted"> · ${t.capacity} ${copy('ghế', 'seats')}${t.area ? ` · ${copy(t.area, areaNames.get(t.area) ?? t.area)}` : ''}</span>
         </div>
         <button type="button" data-book="${t.tableId}" data-en="${preferred ? 'Confirm reservation request' : 'Reserve'}">${preferred ? 'Xác nhận yêu cầu' : 'Đặt bàn'}</button>
       `

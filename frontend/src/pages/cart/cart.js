@@ -9,7 +9,7 @@ import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy } from '../
 import { bindOrderContext } from '../orders/order-context.js'
 
 await mountAppNav()
-await requireRoles(CART_ROLES)
+await requireRoles(CART_ROLES, { loginRedirect: '/login.html?next=cart' })
 
 const errorEl = document.querySelector('#error')
 const okEl = document.querySelector('#ok')

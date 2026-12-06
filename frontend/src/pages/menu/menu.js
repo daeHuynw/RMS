@@ -22,6 +22,7 @@ const okEl = document.getElementById('menu-ok')
 const hintEl = document.getElementById('order-hint')
 const subEl = document.getElementById('menu-sub')
 const filtersEl = document.getElementById('menu-filters')
+const scrollport = document.getElementById('menu-scrollport')
 const listEl = document.getElementById('menu-list')
 const gotoCart = document.getElementById('goto-cart')
 const contextRetry = document.getElementById('order-context-retry')
@@ -117,7 +118,7 @@ function renderCatalog(catalog) {
   if (!sections.length) renderItems(listEl, [])
   layoutEl.hidden = false
   stepCategory = bindMenuScroll({
-    filters: filtersEl, sections, stage, reducedMotion,
+    filters: filtersEl, scrollport, sections, stage, reducedMotion,
     images: [undefined, ...categories.map(({ items }) => items.find((item) => item.imageUrl)?.imageUrl)],
   })
 }
@@ -259,9 +260,12 @@ if (loggedIn) {
   })
 } else {
   hintEl.hidden = false
-  showCopy(hintEl, me
-    ? ['Tài khoản nhân viên có thể xem thực đơn.', 'Staff accounts can browse the menu.']
-    : ['Đăng nhập để thêm món vào giỏ. Nhận bàn để gọi món.', 'Sign in to add dishes to your cart. Check in to order.'])
+  if (me) {
+    showCopy(hintEl, ['Tài khoản nhân viên có thể xem thực đơn.', 'Staff accounts can browse the menu.'])
+  } else {
+    hintEl.innerHTML = `<a href="/login.html?next=menu" data-en="Sign in">Đăng nhập</a>
+      ${copy('để thêm món vào giỏ. Nhận bàn để gọi món.', 'to add dishes to your cart. Check in to order.')}`
+  }
 }
 
 async function load() {

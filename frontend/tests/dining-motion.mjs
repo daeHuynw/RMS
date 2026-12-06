@@ -153,10 +153,12 @@ try {
       await filters.nth(index).click()
       await page.waitForFunction((index) => {
         const section = document.querySelector(`#menu-category-${index}`)
-        const root = document.scrollingElement
-        const target = Math.min(root.scrollHeight - root.clientHeight,
-          scrollY + section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop))
-        return Math.abs(scrollY - target) <= 2
+        const nested = matchMedia('(min-width: 1000px) and (min-height: 521px)').matches
+        const root = nested ? document.querySelector('#menu-scrollport') : document.scrollingElement
+        const top = nested ? root.getBoundingClientRect().top : 0
+        const target = Math.max(0, Math.min(root.scrollHeight - root.clientHeight,
+          root.scrollTop + section.getBoundingClientRect().top - top - parseFloat(getComputedStyle(section).scrollMarginTop)))
+        return Math.abs(root.scrollTop - target) <= 2
       }, index)
       await page.waitForFunction((index) => window.menuHeadingAnimations.includes(`menu-category-${index}-title`), index)
       await page.waitForFunction(() => document.querySelectorAll('.menu-scene').length === 1)
@@ -402,7 +404,7 @@ try {
   assert.equal(await notes.inputValue(), 'Vui lòng cho tôi gửi lời nhắn.\n'.repeat(12))
   assert.equal(await narrow.evaluate(() => document.documentElement.scrollWidth), 320)
   await narrow.keyboard.press('Tab')
-  const submit = narrow.getByRole('button', { name: 'Tìm bàn' })
+  const submit = narrow.getByRole('button', { name: 'Tìm bàn trống' })
   assert.equal(await submit.evaluate((item) => item === document.activeElement), true)
   assert.equal(await submit.locator('.home-contact-button-letters span').nth(1).evaluate((letter) =>
     getComputedStyle(letter).transitionDelay), '0.045s')
@@ -461,10 +463,10 @@ try {
     await page.locator('#contact-end').fill('18:00')
     await page.locator('#contact-guests').fill('4')
     await page.locator('#contact-notes').fill('Bàn yên tĩnh')
-    await page.locator('#home-contact-form button').click()
+    await page.locator('#home-contact-form button[type=submit]').click()
     await page.locator('#home-contact-error').waitFor()
     await page.locator('#contact-end').fill('20:30')
-    await page.locator('#home-contact-form button').click()
+    await page.locator('#home-contact-form button[type=submit]').click()
     await page.waitForURL(url('/reservations.html?from=home'))
     await page.getByText('Không còn bàn phù hợp.', { exact: false }).waitFor()
     assert.deepEqual(await page.locator('#search-form input, #search-form textarea').evaluateAll(
