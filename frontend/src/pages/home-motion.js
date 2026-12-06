@@ -10,6 +10,12 @@ export function initHomeMotion() {
   }))
   let frame
 
+  function settleText(element, heading) {
+    heading.classList.add('reveal-complete')
+    element.querySelectorAll('.rise').forEach((item) => item.classList.add('reveal-complete'))
+    if (element === contact) contact.classList.add('contact-ready')
+  }
+
   function sync() {
     frame = undefined
     const height = document.documentElement.clientHeight
@@ -18,23 +24,17 @@ export function initHomeMotion() {
     const hideShortcuts = innerWidth >= 1000 ? intro.getBoundingClientRect().top <= height / 2 : scrollY >= 50
     shortcuts.classList.toggle('is-hidden', hideShortcuts)
     shortcuts.inert = hideShortcuts
-    const brand = document.querySelector('.app-nav-dining .app-nav-brand')
-    if (brand) brand.inert = pastHero
 
     for (const { element, heading } of scenes) {
+      if (element.classList.contains('is-in')) continue
       const bounds = (element === contact ? heading : element).getBoundingClientRect()
       const visible = Math.min(bounds.bottom, height) - Math.max(bounds.top, 0)
       const sectionInView = visible > 0 && visible >= Math.min(bounds.height, height) / 3
       if (element === intro && sectionInView) intro.classList.add('curtain-open')
-      if (visible <= 0) {
-        if (element === contact && element.classList.contains('is-in')) continue
-        if (!element.classList.contains('is-in')) continue
-        element.classList.remove('is-in')
-        heading.classList.remove('is-in', 'reveal-complete')
-        element.querySelectorAll('.rise.reveal-complete').forEach((item) => item.classList.remove('reveal-complete'))
-      } else if (sectionInView && heading.getBoundingClientRect().top <= height * .95) {
+      if (sectionInView && heading.getBoundingClientRect().top <= height * .95) {
         element.classList.add('is-in')
         heading.classList.add('is-in')
+        if (reducedMotion.matches) settleText(element, heading)
       }
     }
   }
@@ -52,6 +52,7 @@ export function initHomeMotion() {
       if (target === element || element.classList.contains('is-in')) return
       element.classList.add('is-in')
       heading.classList.add('is-in', 'reveal-complete')
+      if (reducedMotion.matches) settleText(element, heading)
       if (element === intro) intro.classList.add('curtain-open')
     })
   }
@@ -67,7 +68,8 @@ export function initHomeMotion() {
     const link = event.target.closest('a[href]')
     if (!link || (link.target && link.target !== '_self') || link.origin !== location.origin ||
       link.pathname !== location.pathname || link.search !== location.search) return
-    const section = link.hash === '#contact' ? contact : link.hash === '#experience' ? intro : null
+    if (!['#contact', '#experience', '#visit-info'].includes(link.hash)) return
+    const section = document.getElementById(link.hash.slice(1))
     if (!section) return
     event.preventDefault()
     if (location.hash !== link.hash) history.pushState(null, '', link.hash)
@@ -78,6 +80,12 @@ export function initHomeMotion() {
   addEventListener('scroll', scheduleSync, { passive: true })
   addEventListener('resize', scheduleSync)
   addEventListener('pageshow', scheduleSync)
+  reducedMotion.addEventListener('change', ({ matches }) => {
+    if (!matches) return
+    for (const { element, heading } of scenes) {
+      if (element.classList.contains('is-in')) settleText(element, heading)
+    }
+  })
   sync()
   return scheduleSync
 }

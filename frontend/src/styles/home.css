@@ -123,6 +123,29 @@
   pointer-events: none;
 }
 
+.home-hero-photo {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.home-page:not(.home-ops-page) .home-hero.has-photo::before {
+  background: linear-gradient(90deg, rgb(28 18 19 / .88), rgb(28 18 19 / .3));
+}
+.home-hero.has-photo::after { display: none; }
+.home-contact-details {
+  padding: clamp(2rem, 7vw, 6rem) var(--home-gutter);
+  background: var(--home-ivory);
+  scroll-margin-top: var(--dining-header-height);
+}
+@media (max-width: 767px) {
+  .home-page:not(.home-ops-page) .home-hero.has-photo::before {
+    background: linear-gradient(rgb(28 18 19 / .58), rgb(28 18 19 / .82));
+  }
+}
+
 .home-page:not(.home-ops-page) .home-title {
   color: inherit;
   font-size: clamp(4.4rem, 13vw, 11rem);
@@ -243,7 +266,7 @@
   transition: transform .5s var(--ease-inout), opacity .5s var(--ease-inout), visibility 0s;
 }
 
-.home-past-hero :is(.app-nav-dining .app-nav-brand, .home-scrollcue),
+.home-past-hero .home-scrollcue,
 .home-shortcuts.is-hidden {
   transform: translateX(-100px);
   opacity: 0;
@@ -339,7 +362,7 @@
 
 .home-intro.home-scene-ready:not(.curtain-open) .home-intro-copy::before { transform: translateX(100%); }
 .home-intro.curtain-open .home-intro-copy::before {
-  transition: transform var(--dining-panel-duration) var(--ease-inout);
+  transition: transform 500ms var(--ease-inout);
 }
 .home-intro .home-intro-copy p { --reveal-delay: 900ms; }
 .home-intro .home-intro-copy .home-link { --reveal-delay: 1080ms; }
@@ -612,7 +635,7 @@
   .home-page .app-nav-dining .app-nav-brand,
   .home-shortcuts,
   .home-scrollcue { transition: none; }
-  .home-past-hero :is(.app-nav-dining .app-nav-brand, .home-scrollcue),
+  .home-past-hero .home-scrollcue,
   .home-shortcuts.is-hidden { transform: none; }
   .home-details[open] p { animation: none; }
   .home-scrollcue span:last-child { transition: none; }

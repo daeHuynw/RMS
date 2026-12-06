@@ -1,6 +1,6 @@
 const pages = new Set([
   '/', '/index.html', '/home.html', '/menu.html', '/reservations.html',
-  '/cart.html', '/my-orders.html', '/profile.html', '/register.html',
+  '/cart.html', '/my-orders.html', '/profile.html', '/register.html', '/login.html',
 ])
 export const diningTransitionKey = 'rms-dining-transition'
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches

@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title data-en="Home — RMS">Trang chủ — RMS</title>
+    <meta name="description" content="Khám phá thực đơn RMS và chọn bàn cho bữa tối của bạn." />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/dining.css" />
     <link rel="stylesheet" href="/src/styles/home.css" />
@@ -21,8 +22,8 @@
           <a href="/reservations.html" aria-label="Đặt bàn" data-en-label="Reservation">
             <span class="home-shortcut-icon home-icon-calendar" aria-hidden="true"></span>
           </a>
-          <a href="#contact" aria-label="Liên hệ" data-en-label="Contact Us">
-            <span class="home-shortcut-icon home-icon-mail" aria-hidden="true"></span>
+          <a href="#visit-info" aria-label="Thông tin trước khi đến" data-en-label="Before your visit">
+            <span aria-hidden="true">i</span>
           </a>
         </nav>
         <a class="home-scrollcue" href="#experience" data-guest-home>
@@ -49,7 +50,7 @@
           <span class="home-knife"></span>
         </div>
       </section>
-      <section class="home-chapter home-visit" data-home-scene data-guest-home>
+      <section class="home-chapter home-visit" id="visit-info" tabindex="-1" data-home-scene data-guest-home>
         <h2 class="home-section-title" data-split data-en="Before Your Visit">Trước khi đến</h2>
         <div class="home-questions rise">
           <details class="home-details">
@@ -68,10 +69,11 @@
       </section>
       <section class="home-contact" id="contact" tabindex="-1" aria-labelledby="contact-title" data-home-scene data-guest-home>
         <header>
-          <h2 class="home-section-title" id="contact-title" data-split data-en="Contact Us">Liên hệ</h2>
+          <h2 class="home-section-title" id="contact-title" data-split data-en="Find a table">Tìm bàn</h2>
         </header>
         <form class="home-contact-form" id="home-contact-form" method="post">
           <p class="home-contact-note" data-en="Let us know when you would like to dine and how many guests will be joining you.">Bạn muốn ghé lúc nào và đi cùng bao nhiêu người? Hãy cho chúng tôi biết để tìm bàn phù hợp.</p>
+          <p class="home-contact-note" data-en="All times are local to the restaurant (UTC+7).">Giờ hiển thị theo giờ nhà hàng (UTC+7).</p>
           <label for="contact-date">
             <span data-en="Date of Visit">Ngày đến</span>
             <span class="home-field"><input id="contact-date" name="date" type="date" required /><span class="home-field-border" aria-hidden="true"></span></span>
@@ -100,6 +102,12 @@
             <span class="home-contact-button-letters" aria-hidden="true"></span>
           </button>
         </form>
+      </section>
+      <section class="home-contact-details" id="restaurant-contact" aria-labelledby="restaurant-contact-title" data-guest-home hidden>
+        <h2 id="restaurant-contact-title" data-en="Contact">Liên hệ</h2>
+        <p id="restaurant-address" hidden></p>
+        <p id="restaurant-hours" hidden></p>
+        <a id="restaurant-email" hidden></a>
       </section>
       <section class="home-rooms" data-ops-home hidden>
         <header class="home-rooms-head">

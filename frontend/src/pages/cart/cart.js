@@ -1,5 +1,6 @@
 import { statusNames } from '../../status.js'
 import { copy, setCopy, showCopy } from '../../localize.js'
+import { menuEnglish } from '../../menu-copy.js'
 import { api } from '../../api.js'
 import { CART_ROLES, mountAppNav } from '../../nav.js'
 import { getCart, removeFromCart, removeOrderedItems, setCartQty } from '../../cart.js'
@@ -20,6 +21,8 @@ const noteEl = document.querySelector('#customerNote')
 const discountEl = document.querySelector('#discountCode')
 const placeBtn = document.querySelector('#place-order')
 const lastOrderEl = document.querySelector('#last-order')
+const confirmation = document.querySelector('#order-confirmation')
+const viewOrder = document.querySelector('#view-last-order')
 const contextRetry = document.querySelector('#order-context-retry')
 
 /** @type {{ tableCode:string, tableSessionId:number } | null} */
@@ -43,18 +46,21 @@ function render() {
   let total = 0
   for (const item of items) {
     total += Number(item.price) * Number(item.quantity)
+    const english = menuEnglish(item.name)
+    const name = escapeHtml(item.name)
+    const englishName = escapeHtml(english)
     const row = document.createElement('div')
     row.className = 'cart-row'
     row.innerHTML = `
       <div>
-        <strong>${escapeHtml(item.name)}</strong>
+        <strong>${copy(item.name, english)}</strong>
         <span class="muted"> · ${moneyCopy(item.price)}</span>
       </div>
       <div class="cart-qty">
-        <button type="button" data-dec="${item.id}">−</button>
+        <button type="button" data-dec="${item.id}" aria-label="Giảm số lượng ${name}" data-en-label="Decrease quantity of ${englishName}">−</button>
         <span>${item.quantity}</span>
-        <button type="button" data-inc="${item.id}">+</button>
-        <button type="button" class="btn-secondary" data-rm="${item.id}" data-en="Remove">Xóa</button>
+        <button type="button" data-inc="${item.id}" aria-label="Tăng số lượng ${name}" data-en-label="Increase quantity of ${englishName}">+</button>
+        <button type="button" class="btn-secondary" data-rm="${item.id}" aria-label="Xóa ${name}" data-en-label="Remove ${englishName}" data-en="Remove">Xóa</button>
       </div>
     `
     listEl.append(row)
@@ -68,7 +74,9 @@ function render() {
 listEl.addEventListener('click', (event) => {
   const btn = event.target.closest?.('button')
   if (!btn) return
-  const id = Number(btn.getAttribute('data-inc') || btn.getAttribute('data-dec') || btn.getAttribute('data-rm'))
+  const action = ['data-inc', 'data-dec', 'data-rm'].find((attribute) => btn.hasAttribute(attribute))
+  if (!action) return
+  const id = Number(btn.getAttribute(action))
   if (!id) return
   const items = getCart()
   const item = items.find((i) => i.id === id)
@@ -77,6 +85,8 @@ listEl.addEventListener('click', (event) => {
   else if (btn.hasAttribute('data-inc')) setCartQty(id, item.quantity + 1)
   else if (btn.hasAttribute('data-dec')) setCartQty(id, item.quantity - 1)
   render()
+  const nextFocus = listEl.querySelector(`[${action}="${id}"]`) || listEl.querySelector('button, a') || document.querySelector('h1')
+  nextFocus.focus({ preventScroll: true })
 })
 
 placeBtn.addEventListener('click', async () => {
@@ -99,10 +109,13 @@ placeBtn.addEventListener('click', async () => {
     removeOrderedItems(items)
     render()
     flash([`Đã đặt ${order.orderNumber}`, `Placed ${order.orderNumber}`], false)
-    lastOrderEl.hidden = false
+    confirmation.hidden = false
     const [statusVi, statusEn] = statusNames(order.status)
-    setCopy(lastOrderEl, `${order.orderNumber} · ${statusVi} · ${money(order.totalAmount, 'vi-VN')}`,
-      `${order.orderNumber} · ${statusEn} · ${money(order.totalAmount, 'en-US')}`)
+    const table = order.tableCode || orderContext.tableCode
+    setCopy(lastOrderEl, `${order.orderNumber} · Bàn ${table} · ${statusVi} · ${money(order.totalAmount, 'vi-VN')}`,
+      `${order.orderNumber} · Table ${table} · ${statusEn} · ${money(order.totalAmount, 'en-US')}`)
+    viewOrder.href = order.id ? `/my-orders.html#order-${encodeURIComponent(order.id)}` : '/my-orders.html'
+    lastOrderEl.focus()
   } catch (err) {
     flash(sendErrorText(err, ["Đặt món thất bại", "Could not place the order"]), true)
   } finally {

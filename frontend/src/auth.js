@@ -92,7 +92,7 @@ export async function logoutAndRedirect(to = '/') {
  * Ensure user has one of allowed roles. Redirects to login (or home) otherwise.
  * @returns {Promise<object>} me
  */
-export async function requireRoles(allowedRoles, { loginRedirect = '/', forbiddenRedirect = '/home.html' } = {}) {
+export async function requireRoles(allowedRoles, { loginRedirect = '/login.html', forbiddenRedirect = '/home.html' } = {}) {
   let me
   try {
     me = await fetchMe()

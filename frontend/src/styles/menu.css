@@ -201,7 +201,8 @@
     --scene-edge-horizontal: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
     --scene-edge-vertical: linear-gradient(to bottom, transparent, #000 7%, #000 90%, transparent);
     --scene-corners: radial-gradient(ellipse 75% 80%, #000 65%, transparent 95%);
-    top: calc(var(--menu-top) + var(--menu-bar-height));
+    position: relative;
+    top: auto;
     grid-column: 1;
     height: var(--menu-scene-height);
     max-height: none;
@@ -215,7 +216,11 @@
 }
 
 @media (max-width: 999px) and (min-height: 521px) {
-  .dining-menu-page {
+  .menu-layout-with-photos .menu-stage {
+    position: sticky;
+    top: calc(var(--menu-top) + var(--menu-bar-height));
+  }
+  .dining-menu-page:has(.menu-layout-with-photos) {
     --menu-offset: calc(var(--menu-top) + var(--menu-bar-height) + var(--menu-scene-height) + 1.4rem);
   }
 }

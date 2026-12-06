@@ -1,22 +1,36 @@
 export function bindMenuScroll({ filters, sections, stage, reducedMotion, images }) {
   const buttons = [...filters.children]
+  const headings = sections.map((section) => section.firstElementChild)
+  const unseenHeadings = new Set(headings)
+  const headingAnimations = new Set()
   let active = 0
   let scrollFrame = 0
   let scrollingTo
   let scrollTimer
-  let headingMotion
 
-  function showHeading(section) {
-    headingMotion?.cancel()
-    if (!section || reducedMotion.matches) return
-    headingMotion = section.firstElementChild.animate([
-      { opacity: 0, transform: 'translateX(-1.25rem)' },
-      { opacity: 1, transform: 'none' },
-    ], { duration: 500, easing: 'ease-out' })
+  function revealVisibleHeadings(visibleTop, targetIndex) {
+    const destination = headings[targetIndex - 1]
+    const visibleBottom = document.documentElement.clientHeight
+    for (const heading of unseenHeadings) {
+      if (destination && heading !== destination) continue
+      const bounds = heading.getBoundingClientRect()
+      const visible = Math.min(bounds.bottom, visibleBottom) - Math.max(bounds.top, visibleTop)
+      if (!bounds.height || visible < bounds.height / 2) continue
+      unseenHeadings.delete(heading)
+      if (reducedMotion.matches) continue
+
+      const animation = heading.animate([
+        { opacity: 0, transform: 'translateX(-1.25rem)' },
+        { opacity: 1, transform: 'none' },
+      ], { duration: 500, easing: 'ease-out' })
+      headingAnimations.add(animation)
+      const finish = () => headingAnimations.delete(animation)
+      animation.finished.then(finish, finish)
+    }
   }
 
   function activate(index) {
-    if (index === active) return false
+    if (index === active) return
     const direction = Math.sign(index - active)
     buttons[active].setAttribute('aria-pressed', 'false')
     active = index
@@ -31,10 +45,9 @@ export function bindMenuScroll({ filters, sections, stage, reducedMotion, images
     stage.show(images[index], index, direction)
     stage.preload(images[index - 1])
     stage.preload(images[index + 1])
-    return true
   }
 
-  function sync() {
+  function sync(targetIndex) {
     scrollFrame = 0
     if (scrollingTo != null || !sections.length) return
     const readingLine = parseFloat(getComputedStyle(sections[0]).scrollMarginTop) + 4
@@ -43,19 +56,19 @@ export function bindMenuScroll({ filters, sections, stage, reducedMotion, images
       if (section.getBoundingClientRect().top > readingLine) break
       index++
     }
-    if (activate(index)) showHeading(sections[index - 1])
+    activate(index)
+    revealVisibleHeadings(Math.max(readingLine - 4, filters.getBoundingClientRect().bottom), targetIndex)
   }
 
   function settle() {
     clearTimeout(scrollTimer)
     const target = scrollingTo
     scrollingTo = undefined
-    sync()
-    if (target != null && target === active) showHeading(sections[target - 1])
+    sync(target)
   }
 
   function scrollToCategory(index) {
-    if (!buttons[index]) return
+    if (!buttons[index] || scrollingTo === index) return
     const behavior = reducedMotion.matches ? 'instant' : 'smooth'
     activate(index)
     scrollingTo = index
@@ -82,15 +95,19 @@ export function bindMenuScroll({ filters, sections, stage, reducedMotion, images
     if (scrollingTo != null) {
       clearTimeout(scrollTimer)
       scrollTimer = setTimeout(settle, 140)
-    } else if (!scrollFrame) scrollFrame = requestAnimationFrame(sync)
+    } else if (!scrollFrame) scrollFrame = requestAnimationFrame(() => sync())
   }, { passive: true })
   addEventListener('wheel', settle, { passive: true })
   addEventListener('resize', settle)
   addEventListener('pageshow', settle)
   reducedMotion.addEventListener('change', ({ matches }) => {
     if (!matches) return
-    headingMotion?.cancel()
-    if (scrollingTo != null) scrollToCategory(scrollingTo)
+    headingAnimations.forEach((animation) => animation.cancel())
+    if (scrollingTo != null) {
+      const target = scrollingTo
+      scrollingTo = undefined
+      scrollToCategory(target)
+    }
   })
   stage.show(images[0], 0)
   stage.preload(images[1])

@@ -15,7 +15,7 @@
         <header class="admin-header">
           <div>
             <h1 data-split data-en="Reservation">Đặt bàn</h1>
-            <p class="muted" data-en="Choose a time and an available table.">Chọn giờ và bàn còn trống.</p>
+            <p class="muted" data-en="Find a table before signing in. All times are local to the restaurant (UTC+7).">Xem bàn trống trước khi đăng nhập. Giờ hiển thị theo giờ nhà hàng (UTC+7).</p>
           </div>
           <nav class="admin-nav">
             <a href="/menu.html" data-en="Menu">Thực đơn</a>
@@ -41,10 +41,11 @@
               <textarea id="specialRequest" maxlength="500"></textarea>
               <button type="submit" data-en="Find available tables">Xem bàn trống</button>
             </form>
-            <div id="availability" class="avail-list" hidden></div>
+            <p id="availability-status" class="muted" role="status" hidden></p>
+            <div id="availability" class="avail-list" tabindex="-1" hidden></div>
           </div>
 
-          <div class="admin-panel">
+          <div class="admin-panel" id="my-reservations" hidden>
             <h2 data-en="My reservations">Đặt bàn của tôi</h2>
             <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
             <div id="mine-list"></div>

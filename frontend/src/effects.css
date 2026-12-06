@@ -10,8 +10,8 @@
   letter-spacing: .16em;
 }
 
-.dining-curtain-out { animation: dining-fade .34s ease both; }
-.dining-curtain-in { animation: dining-fade .38s ease reverse both; pointer-events: none; }
+.dining-curtain-out { animation: dining-fade .10s ease both; }
+.dining-curtain-in { animation: dining-fade .16s ease reverse both; pointer-events: none; }
 
 @keyframes dining-fade { from { opacity: 0; } to { opacity: 1; } }
 

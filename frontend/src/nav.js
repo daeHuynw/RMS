@@ -60,11 +60,11 @@ function visibleLinks(me) {
 
 export const CART_ROLES = ['CUSTOMER', 'ADMIN']
 
-function render(me, failed, dining) {
+function render(me, failed, dining, next) {
   const path = window.location.pathname
   const navigation = visibleLinks(me)
   if (dining && !me && !failed) navigation.push(LINKS[2])
-  if (dining) navigation.push({ href: '/home.html#contact', label: ['Liên hệ', 'Contact Us'] })
+  if (dining) navigation.push({ href: '/home.html#visit-info', label: ['Trước khi đến', 'Before your visit'] })
   const links = navigation
     .map((link, i) => {
       const active = isActive(link.href, path) ? ' is-active' : ''
@@ -86,10 +86,10 @@ function render(me, failed, dining) {
   } else if (failed) {
     authBit = `<span class="app-nav-user" data-en="Connection lost">Mất kết nối</span>${logoutBtn}`
   } else {
-    const login = normalizePath(path) === '/'
+    const login = path === '/login.html'
     const register = path === '/register.html'
-    authBit = `<a class="app-nav-link${login ? ' is-active' : ''}" href="/" ${login ? 'aria-current="page"' : ''} data-en="Sign in">Đăng nhập</a>
-       <a class="app-nav-link${register ? ' is-active' : ''}" href="/register.html" ${register ? 'aria-current="page"' : ''} data-en="Register">Đăng ký</a>`
+    authBit = `<a class="app-nav-link${login ? ' is-active' : ''}" href="/login.html${next}" ${login ? 'aria-current="page"' : ''} data-en="Sign in">Đăng nhập</a>
+       <a class="app-nav-link${register ? ' is-active' : ''}" href="/register.html${next}" ${register ? 'aria-current="page"' : ''} data-en="Register">Đăng ký</a>`
   }
   const groups = `<div class="app-nav-links">${links}</div>
     <div class="app-nav-auth">${authBit}</div>`
@@ -133,9 +133,11 @@ export async function mountAppNav() {
   }
   const operations = me && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
   const dining = document.body.classList.contains('dining-page') && !operations
+  const authPage = ['/login.html', '/register.html'].includes(location.pathname)
+  const next = authPage && new URLSearchParams(location.search).get('next') === 'reservations' ? '?next=reservations' : ''
   el.classList.toggle('app-nav-dining', dining)
-  el.innerHTML = render(me, failed, dining)
-  if (dining) mountDiningFooter(me)
+  el.innerHTML = render(me, failed, dining, next)
+  if (dining) mountDiningFooter(me, next)
   if (!operations) initDiningTransitions()
   if (failed) {
     showPageError(SERVER_UNREACHABLE)
@@ -145,7 +147,7 @@ export async function mountAppNav() {
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
       clearCart()
-      void logoutAndRedirect('/')
+      void logoutAndRedirect('/login.html')
     })
   }
 

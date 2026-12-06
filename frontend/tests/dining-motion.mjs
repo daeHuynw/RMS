@@ -9,7 +9,10 @@ const browser = await chromium.launch({
 })
 const url = (path) => new URL(path, base).href
 const catalog = {
-  categories: [{ id: 1, name: 'Khai vị' }, { id: 2, name: 'Món chính' }],
+  categories: [
+    { id: 1, name: 'Khai vị', description: 'Món mở đầu' },
+    { id: 2, name: 'Món chính', description: 'Món mặn chính' },
+  ],
   items: [],
 }
 
@@ -23,9 +26,21 @@ async function openPage(width, options = {}) {
   await page.route('**/api/v1/menu', (route) => route.fulfill({ json: catalog }))
   await page.addInitScript(() => {
     window.diningAnimations = []
+    window.introAnimations = []
+    window.menuHeadingAnimations = []
     document.addEventListener('animationstart', ({ animationName, target }) => {
       if (animationName === 'dining-fade') window.diningAnimations.push(target.className)
+      if (target.closest('#experience') && ['char-in', 'home-rise'].includes(animationName)) {
+        window.introAnimations.push(animationName)
+      }
     })
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (keyframes, options) {
+      if (this.matches('.menu-section > h2') && Array.isArray(keyframes) && keyframes[0]?.transform) {
+        window.menuHeadingAnimations.push(this.id)
+      }
+      return animate.call(this, keyframes, options)
+    }
   })
   return page
 }
@@ -49,15 +64,14 @@ try {
     const menuLink = panel.locator('a[href="/menu.html"]')
 
     await page.goto(url('/'))
-    await page.locator('#login-form').waitFor()
-    await page.goto(url('/home.html'))
+    await page.waitForURL(url('/home.html'))
     await assertHeading(page, '#home-title.is-in')
     const intro = page.locator('#experience')
     const brand = page.locator('.app-nav-brand')
     assert.equal(await brand.evaluate((element) => element.inert), false)
     await page.waitForFunction(() => !document.querySelector('#experience').classList.contains('is-in'))
     const shortcuts = page.locator('.home-shortcuts')
-    assert.equal(await shortcuts.innerText(), '')
+    assert.equal(await shortcuts.getByRole('link', { name: 'Thông tin trước khi đến' }).count(), 1)
     assert.equal(await shortcuts.getByRole('link', { name: 'Đặt bàn' }).evaluate((link) =>
       Math.min(link.offsetWidth, link.offsetHeight) >= 44), true)
     if (width < 1000) {
@@ -70,22 +84,31 @@ try {
     await assertHeading(page, '#experience h2.is-in', ['0.5s', '0.53s'])
     assert.equal(await intro.locator('.home-intro-copy').evaluate((element) =>
       getComputedStyle(element, '::before').transitionDuration), '0.5s')
-    assert.equal(await brand.evaluate((element) => element.inert), true)
+    assert.equal(await brand.evaluate((element) => element.inert), false)
     assert.equal(await intro.locator('.home-intro-art').evaluate((element) =>
       getComputedStyle(element, '::after').transitionDuration), '3s')
     await page.waitForFunction(() => document.querySelector('#experience').classList.contains('curtain-open'))
+    const firstIntroStarts = await intro.locator('h2, .rise').evaluateAll(async (elements) => {
+      await Promise.all(elements.flatMap((element) => element.getAnimations({ subtree: true }))
+        .map((animation) => animation.finished))
+      return window.introAnimations.slice()
+    })
+    assert.equal(firstIntroStarts.filter((name) => name === 'home-rise').length, 2)
+    assert(firstIntroStarts.includes('char-in'))
 
     await page.evaluate(() => scrollTo(0, 0))
-    await page.waitForFunction(() => !document.querySelector('#experience').classList.contains('is-in'))
+    await page.waitForFunction(() => scrollY === 0 && !document.body.classList.contains('home-past-hero'))
+    assert.equal(await intro.evaluate((element) => element.classList.contains('is-in')), true)
     assert.equal(await intro.evaluate((element) => element.classList.contains('curtain-open')), true)
     await page.waitForFunction(() => !document.querySelector('.app-nav-brand').inert)
     await page.locator('#experience h2').scrollIntoViewIfNeeded()
-    await assertHeading(page, '#experience h2.is-in', ['0.5s', '0.53s'])
+    assert.equal(await intro.locator('h2 .char').first().evaluate((letter) => letter.getAnimations()[0].playState), 'finished')
 
     const scrollBefore = await page.evaluate(() => scrollY)
     await page.locator('[data-language="en"]').click()
     await page.waitForFunction(() => document.querySelector('#experience h2').ariaLabel === 'Around the Table')
     assert.equal(await page.evaluate(() => scrollY), scrollBefore)
+    assert.deepEqual(await page.evaluate(() => window.introAnimations), firstIntroStarts)
 
     await toggle.click()
     assert.deepEqual(await panel.evaluate((element) => ({
@@ -94,7 +117,7 @@ try {
       links: [...element.querySelectorAll('.app-nav-links a')].slice(0, 2)
         .map((link) => getComputedStyle(link).transitionDelay.split(',')[0]),
       account: getComputedStyle(element.querySelector('.app-nav-auth a')).transitionDelay.split(',')[0],
-    })), { backdrop: '0.5s', panel: '0.5s', links: ['0.7s', '0.78s'], account: '0.9s' })
+    })), { backdrop: '0.26s', panel: '0.04s', links: ['0.08s', '0.104s'], account: '0.128s' })
     await page.keyboard.press('Tab')
     assert(await page.locator('.app-nav-sound').evaluate((button) => document.activeElement === button))
     await page.keyboard.press('Tab')
@@ -106,11 +129,10 @@ try {
     assert(await intro.evaluate((element) => element.classList.contains('is-in')))
 
     await toggle.click()
-    await panel.locator('a[href="/home.html#contact"]').click()
-    await page.waitForURL(url('/home.html#contact'))
+    await panel.locator('a[href="/home.html#visit-info"]').click()
+    await page.waitForURL(url('/home.html#visit-info'))
     await panel.waitFor({ state: 'hidden' })
-    await page.locator('.home-contact-form').waitFor()
-    await page.waitForFunction(() => document.querySelector('#contact').getBoundingClientRect().top <= 72)
+    await page.waitForFunction(() => document.querySelector('#visit-info').getBoundingClientRect().top <= 72)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
 
     await toggle.click()
@@ -126,6 +148,22 @@ try {
     const duration = await page.locator('.menu-scene').last().evaluate((scene) =>
       scene.getAnimations()[0]?.effect.getTiming().duration)
     assert.equal(duration, 1000)
+    const filters = page.locator('#menu-filters button')
+    for (const index of [2, 1, 1]) {
+      await filters.nth(index).click()
+      await page.waitForFunction((index) => {
+        const section = document.querySelector(`#menu-category-${index}`)
+        const root = document.scrollingElement
+        const target = Math.min(root.scrollHeight - root.clientHeight,
+          scrollY + section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop))
+        return Math.abs(scrollY - target) <= 2
+      }, index)
+      await page.waitForFunction((index) => window.menuHeadingAnimations.includes(`menu-category-${index}-title`), index)
+      await page.waitForFunction(() => document.querySelectorAll('.menu-scene').length === 1)
+    }
+    assert.deepEqual(await page.evaluate(() => window.menuHeadingAnimations.slice().sort()), [
+      'menu-category-1-title', 'menu-category-2-title',
+    ])
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.waitForFunction(() => document.querySelector('#menu-list').getAnimations({ subtree: true }).length === 0)
     await page.waitForFunction(() => document.querySelectorAll('.menu-scene').length === 1)
@@ -133,10 +171,12 @@ try {
     assert.equal(await page.locator('h1').innerText(), 'Menu')
     await page.locator('#menu-filters button').first().click()
     await page.emulateMedia({ reducedMotion: 'no-preference' })
-    await assertHeading(page, 'h1.is-in')
+    const restoredLetter = page.locator('h1.is-in .char').first()
+    await restoredLetter.waitFor()
+    assert.equal(await restoredLetter.evaluate((letter) => getComputedStyle(letter).animationName), 'none')
 
     await page.goBack({ waitUntil: 'commit' })
-    await page.waitForURL(url('/home.html#contact'), { waitUntil: 'commit' })
+    await page.waitForURL(url('/home.html#visit-info'), { waitUntil: 'commit' })
     await page.waitForFunction(() =>
       document.querySelector('.app-nav-toggle')?.getAttribute('aria-expanded') === 'false'
       && !document.querySelector('main').inert
@@ -209,9 +249,10 @@ try {
     return route.fulfill({ json: { orderNumber: 'MOTION-QA', totalAmount: 65000 } })
   })
   await menu.route('**/api/v1/menu', (route) => route.fulfill({ json: {
-    categories: [...catalog.categories, { id: 3, name: 'Đồ uống' }],
+    categories: [...catalog.categories, { id: 3, name: 'Đồ uống', description: 'Nước và trà' }],
     items: ['first', 'second', 'missing'].map((file, index) => ({
-      id: index + 1, categoryId: index + 1, name: `Món ${index + 1}`, price: 65000,
+      id: index + 1, categoryId: index + 1, name: ['Gỏi cuốn', 'Cơm gà', 'Món mới'][index], price: 65000,
+      description: ['Tôm thịt', 'Cơm gà hội an', 'Mô tả mới'][index],
       imageUrl: `/motion-fixture/${file}.png`,
     })),
   } }))
@@ -246,7 +287,7 @@ try {
   await menu.waitForFunction(() => document.querySelectorAll('#menu-stage .menu-scene').length === 1)
   assert.equal(await stage.locator('img').count(), 0)
   assert.equal(await filters.nth(3).getAttribute('aria-pressed'), 'true')
-  assert.deepEqual(await menu.locator('#menu-list h3').allTextContents(), ['Món 1', 'Món 2', 'Món 3'])
+  assert.deepEqual(await menu.locator('#menu-list h3').allTextContents(), ['Gỏi cuốn', 'Cơm gà', 'Món mới'])
   await menu.evaluate(() => document.querySelector('#menu-category-1').scrollIntoView({ block: 'start', behavior: 'instant' }))
   await menu.waitForFunction(() => document.querySelector('#menu-filters button:nth-child(2)').ariaPressed === 'true')
   assert.equal(await stage.locator('.menu-scene').last().getAttribute('data-scene'), '1')
@@ -273,15 +314,36 @@ try {
   await filters.nth(2).click()
   assert.equal(await stage.locator('.menu-scene').count(), 1)
   assert.equal(await webglCanvas.isVisible(), false)
+  await menu.locator('[data-language="en"]').click()
+  assert.deepEqual(await filters.allTextContents(), ['All', 'Starters', 'Main Courses', 'Beverages'])
+  assert.equal(await filters.nth(2).getAttribute('title'), 'Main Courses')
+  assert.deepEqual(await menu.locator('#menu-list h2').allTextContents(), ['Starters', 'Main Courses', 'Beverages'])
+  assert.deepEqual(await menu.locator('.menu-category-description').allTextContents(), ['First courses', 'Savory main dishes', 'Water and tea'])
+  assert.deepEqual(await menu.locator('#menu-list h3').allTextContents(), ['Fresh Spring Rolls', 'Chicken Rice', 'Món mới'])
+  assert.deepEqual(await menu.locator('.menu-item-body > p').allTextContents(), ['Shrimp and meat filling', 'Hội An chicken rice', 'Mô tả mới'])
   await menu.locator('[data-cart="2"]').click()
+  await menu.getByRole('status').filter({ hasText: 'Added “Chicken Rice”' }).waitFor()
+  assert.equal(await menu.evaluate(() => JSON.parse(localStorage.getItem('rmsCart'))[0].name), 'Cơm gà')
   await menu.locator('[data-order="2"]').click()
   await menu.getByRole('status').filter({ hasText: 'MOTION-QA' }).waitFor()
   assert.deepEqual(orderRequests, [[{ menuItemId: 2, quantity: 1 }]])
   await menu.locator('#app-nav-cart').click()
   await menu.waitForURL(url('/cart.html'))
-  await menu.getByText('Món 2', { exact: true }).waitFor()
+  await menu.getByText('Chicken Rice', { exact: true }).waitFor()
+  await menu.getByRole('button', { name: 'Increase quantity of Chicken Rice' }).waitFor()
+  await menu.locator('[data-language="vi"]').click()
+  await menu.getByRole('button', { name: 'Tăng số lượng Cơm gà' }).waitFor()
+  await menu.route('**/api/v1/orders/my', (route) => route.fulfill({ json: [{
+    id: 1, orderNumber: 'MOTION-QA', status: 'PENDING', tableCode: 'A1',
+    createdAt: '2025-01-02T12:00:00Z', totalAmount: 65000,
+    items: [{ itemName: 'Cơm gà', quantity: 1, unitPrice: 65000 }],
+  }] }))
+  await menu.goto(url('/my-orders.html'))
+  await menu.getByText('Cơm gà', { exact: true }).waitFor()
+  await menu.locator('[data-language="en"]').click()
+  await menu.getByText('Chicken Rice', { exact: true }).waitFor()
   await menu.close()
-  console.log('320px: synchronized menu scenes, WebGL, image fallback, swipe, keyboard, cart and order passed')
+  console.log('320px: synchronized menu scenes, WebGL, swipe, keyboard, and bilingual menu, cart and order passed')
 
   const customer = await openPage(390)
   await customer.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))
@@ -349,8 +411,33 @@ try {
   await narrow.close()
   console.log('320px: FAQ, rapid language changes, textarea sizing, focus and reduced motion passed')
 
+  const slowAccount = await openPage(390)
+  const accountResponse = Promise.withResolvers()
+  await slowAccount.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))
+  await slowAccount.route('**/api/v1/auth/me', async (route) => {
+    await accountResponse.promise
+    await route.fulfill({ json: { fullName: 'Motion test', roles: ['CUSTOMER'] } })
+  })
+  let catalogRequests = 0
+  await slowAccount.route('**/api/v1/menu', (route) => {
+    assert.equal(route.request().headers().authorization, undefined)
+    if (++catalogRequests === 1) return route.fulfill({ status: 503, json: {} })
+    return route.fulfill({ json: catalog })
+  })
+  try {
+    await slowAccount.goto(url('/menu.html'))
+    await slowAccount.locator('#menu-retry').click()
+    await slowAccount.locator('#menu-filters button').last().waitFor()
+    assert.equal(await slowAccount.locator('.app-nav-brand').count(), 0)
+    assert.equal(await slowAccount.locator('#menu-stage').evaluate((stage) => getComputedStyle(stage).position), 'relative')
+  } finally {
+    accountResponse.resolve()
+  }
+  await slowAccount.locator('.app-nav-brand').waitFor()
+  await slowAccount.close()
+
   for (const signedIn of [false, true]) {
-    const page = await openPage(390)
+    const page = await openPage(390, { timezoneId: 'Europe/London' })
     if (signedIn) await page.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))
     await page.route('**/api/v1/auth/me', (route) =>
       route.fulfill({ json: { fullName: 'Motion test', roles: ['CUSTOMER'] } }))
@@ -362,6 +449,12 @@ try {
       lookups.push(new URL(route.request().url()).searchParams)
       return route.fulfill({ json: lookups.length === 1 ? [] : [{ tableId: 7, tableCode: 'QA-7', capacity: 4 }] })
     })
+    await page.route('**/api/v1/auth/register', (route) => route.fulfill({ status: 201, json: {} }))
+    const bookings = []
+    await page.route('**/api/v1/reservations', (route) => {
+      bookings.push(route.request().postDataJSON())
+      return route.fulfill({ status: 409, json: { code: 'RESERVATION_CONFLICT' } })
+    })
     await page.goto(url('/home.html#contact'))
     await page.locator('#contact-date').fill('2098-02-03')
     await page.locator('#contact-start').fill('19:00')
@@ -372,26 +465,43 @@ try {
     await page.locator('#home-contact-error').waitFor()
     await page.locator('#contact-end').fill('20:30')
     await page.locator('#home-contact-form button').click()
-    if (!signedIn) {
-      await page.waitForURL(url('/?next=reservations&from=home'))
-      await page.locator('#login-form input[type=email]').fill('test@example.com')
-      await page.locator('#login-form input[type=password]').fill('test-password')
-      await page.locator('#login-form button[type=submit]').click()
-    }
     await page.waitForURL(url('/reservations.html?from=home'))
-    await page.locator('#availability').waitFor()
+    await page.getByText('Không còn bàn phù hợp.', { exact: false }).waitFor()
     assert.deepEqual(await page.locator('#search-form input, #search-form textarea').evaluateAll(
       (elements) => elements.map((element) => element.value),
     ), ['2098-02-03T19:00', '2098-02-03T20:30', '4', 'Bàn yên tĩnh'])
     assert.equal(lookups.length, 1)
     assert.equal(lookups[0].get('guestCount'), '4')
-    assert.equal(lookups[0].get('start'), await page.evaluate(() => new Date('2098-02-03T19:00').toISOString()))
+    assert.equal(lookups[0].get('start'), '2098-02-03T12:00:00.000Z')
     assert.equal(lookups[0].has('specialRequest'), false)
     await page.locator('#end').fill('2098-02-03T21:00')
     await page.locator('#availability').waitFor({ state: 'hidden' })
     await page.locator('#search-form button').click()
     await page.getByText('QA-7').waitFor()
     assert.equal(lookups.length, 2)
+    if (!signedIn) {
+      await page.locator('[data-book="7"]').click()
+      await page.waitForURL(url('/login.html?next=reservations'))
+      await page.locator('#login-register-link').click()
+      await page.waitForURL(url('/register.html?next=reservations'))
+      await page.locator('#fullName').fill('Motion test')
+      await page.locator('#email').fill('test@example.com')
+      await page.locator('#password').fill('test-password')
+      await page.locator('#register-form button[type=submit]').click()
+      await page.waitForURL(url('/login.html?next=reservations'))
+      await page.locator('#email').fill('test@example.com')
+      await page.locator('#password').fill('test-password')
+      await page.locator('#login-form button[type=submit]').click()
+      await page.waitForURL(url('/reservations.html?from=signin'))
+      await page.locator('.avail-preferred button').waitFor()
+      assert.equal(await page.locator('#specialRequest').inputValue(), 'Bàn yên tĩnh')
+      assert.equal(bookings.length, 0)
+    }
+    await page.locator('[data-book="7"]').click()
+    await page.waitForFunction(() => document.querySelector('#error').hidden === false)
+    await page.waitForFunction(() => document.querySelector('#search-form button').disabled === false)
+    assert.equal(lookups.length, signedIn ? 3 : 4)
+    assert.equal(bookings[0].tableId, 7)
     await page.close()
     console.log(`Home reservation lookup passed (${signedIn ? 'signed in' : 'sign-in handoff'})`)
   }

@@ -2,7 +2,7 @@
   --paper: #ffffff;
   --ink: #414142;
   --ink-2: #222222;
-  --muted: #767676;
+  --muted: #68635f;
   --line: #eeeeee;
   --wine: #5d090f;
   --wine-2: #7b1b1d;
@@ -15,8 +15,8 @@
   --surface: var(--paper);
   --scrim: rgb(34 34 34 / 0.50);
 
-  --font-display: "Libre Baskerville", Baskerville, Georgia, serif;
-  --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Cormorant Garamond Variable", "Times New Roman", serif;
+  --font-body: "Inter Variable", "Helvetica Neue", Arial, sans-serif;
 
   --font-weight-regular: 400;
   --font-weight-bold: 700;

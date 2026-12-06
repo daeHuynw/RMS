@@ -23,8 +23,8 @@ export function money(value, locale = getLocale()) {
   return currencies.get(locale).format(Number(value || 0))
 }
 
-export function formatDateTime(iso, locale = getLocale()) {
-  return iso ? new Date(iso).toLocaleString(locale) : ''
+export function formatDateTime(iso, locale = getLocale(), timeZone) {
+  return iso ? new Date(iso).toLocaleString(locale, { timeZone }) : ''
 }
 
 export function formatTime(iso, locale = getLocale()) {
@@ -35,8 +35,8 @@ export function moneyCopy(value) {
   return copy(money(value, 'vi-VN'), money(value, 'en-US'))
 }
 
-export function dateTimeCopy(value) {
-  return copy(formatDateTime(value, 'vi-VN'), formatDateTime(value, 'en-US'))
+export function dateTimeCopy(value, timeZone) {
+  return copy(formatDateTime(value, 'vi-VN', timeZone), formatDateTime(value, 'en-US', timeZone))
 }
 
 export function timeCopy(value) {

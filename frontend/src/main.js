@@ -1,17 +1,19 @@
 import { apiFeedback } from './feedback.js'
-import { showCopy } from './localize.js'
+import { setCopy, showCopy } from './localize.js'
 import { api, saveTokens, clearTokens, accessToken } from './api.js'
 import { fetchMe, hasAnyRole, homePathFor } from './auth.js'
 import { mountAppNav } from './nav.js'
-import { HOME_RESERVATION_PATH, isHomeReservation } from './pages/reservations/reservation-entry.js'
+import { RESERVATION_RESUME_PATH } from './pages/reservations/reservation-entry.js'
 
 const form = document.querySelector('#login-form')
 const error = document.querySelector('#error')
+const submit = form.querySelector('button[type="submit"]')
+const booking = new URLSearchParams(location.search).get('next') === 'reservations'
+if (booking) document.querySelector('#login-register-link').href = '/register.html?next=reservations'
 
 function destination(user) {
-  const target = new URLSearchParams(window.location.search).get('next')
-  if (target === 'reservations' && hasAnyRole(user, ['CUSTOMER', 'ADMIN'])) {
-    return isHomeReservation() ? HOME_RESERVATION_PATH : '/reservations.html'
+  if (booking && hasAnyRole(user, ['CUSTOMER', 'ADMIN'])) {
+    return RESERVATION_RESUME_PATH
   }
   return homePathFor(user)
 }
@@ -46,6 +48,9 @@ function loginErrorMessage(err) {
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
+  if (submit.disabled) return
+  submit.disabled = true
+  setCopy(submit, 'Đang đăng nhập…', 'Signing in…')
   error.hidden = true
   try {
     const login = await api('/auth/login', {
@@ -62,5 +67,8 @@ form.addEventListener('submit', async (event) => {
     clearTokens()
     showCopy(error, loginErrorMessage(err))
     error.hidden = false
+  } finally {
+    submit.disabled = false
+    setCopy(submit, 'Đăng nhập', 'Sign in')
   }
 })
