@@ -61,13 +61,13 @@ async function refreshAccessToken() {
   }
 }
 
-export async function api(path, options = {}) {
+export async function api(path, { anonymous = false, ...options } = {}) {
   const send = async () => {
     const headers = new Headers(options.headers)
     if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json')
     }
-    const token = accessToken()
+    const token = anonymous ? null : accessToken()
     if (token) {
       headers.set('Authorization', `Bearer ${token}`)
     }
@@ -77,7 +77,7 @@ export async function api(path, options = {}) {
   let response = await send()
 
   const canRetry =
-    response.status === 401
+    !anonymous && response.status === 401
     && path !== '/auth/login'
     && path !== '/auth/register'
     && path !== '/auth/refresh'

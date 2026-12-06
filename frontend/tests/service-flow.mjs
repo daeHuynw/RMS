@@ -33,7 +33,7 @@ async function signIn(page, role) {
   await page.locator('#email').fill(emails[role])
   await page.locator('#password').fill(password)
   await page.locator('#login-form button[type=submit]').click()
-  await page.waitForURL((u) => u.pathname !== '/')
+  await page.waitForURL((u) => u.pathname !== '/login.html')
 }
 
 async function requestOnClick(page, control, method, path) {
@@ -132,14 +132,10 @@ try {
   await customer.locator('#app-nav-panel').waitFor({ state: 'hidden' })
   assert(await customer.locator('.app-nav-toggle').evaluate((node) => node === document.activeElement))
   await customer.locator('#home-cta a[href="/reservations.html"]').click()
-  await customer.waitForURL('**/?next=reservations')
-  await customer.locator('#login-form button[type=submit]').click()
-  assert.equal(await customer.locator('#password').evaluate((input) => input.validationMessage), 'Complete this field.')
-  await signIn(customer, 'customer')
   await customer.waitForURL('**/reservations.html')
   assert.equal(await customer.locator('h1').innerText(), 'Reservation')
 
-  const localTime = (hours) => new Date(Date.now() + hours * 3600000).toISOString().slice(0, 16)
+  const localTime = (hours) => new Date(Date.now() + (hours + 7) * 3600000).toISOString().slice(0, 16)
   await customer.locator('#start').fill(localTime(1))
   await customer.locator('#end').fill(localTime(2))
   await customer.locator('#specialRequest').fill('Browser smoke reservation')
@@ -166,6 +162,14 @@ try {
   await search.click()
   await reserve.waitFor()
   await customer.locator('#specialRequest').fill('Updated browser smoke reservation')
+  await reserve.click()
+  await customer.waitForURL('**/login.html?next=reservations')
+  await customer.locator('#email').fill('review@example.test')
+  await customer.locator('#login-form button[type=submit]').click()
+  assert.equal(await customer.locator('#password').evaluate((input) => input.validity.valueMissing), true)
+  await signIn(customer, 'customer')
+  await customer.waitForURL('**/reservations.html?from=signin')
+  await customer.locator('.avail-preferred button').waitFor()
   const reservation = await requestOnClick(customer, reserve, 'POST', '/reservations')
   assert.equal(reservation.status, 'PENDING')
   assert.equal(reservation.specialRequest, 'Updated browser smoke reservation')
@@ -173,7 +177,7 @@ try {
   console.log('Mobile navigation, language persistence, validation and booking passed')
 
   const staff = await newPage({ width: 1280, height: 900 })
-  await staff.goto(url('/'))
+  await staff.goto(url('/login.html'))
   await chooseLanguage(staff, 'en')
   await signIn(staff, 'staff')
   await staff.goto(url('/staff/reservations.html'))
@@ -183,7 +187,7 @@ try {
   assert.equal(checkedIn.status, 'CHECKED_IN')
 
   const kitchen = await newPage({ width: 1280, height: 900 })
-  await kitchen.goto(url('/'))
+  await kitchen.goto(url('/login.html'))
   await chooseLanguage(kitchen, 'en')
   await signIn(kitchen, 'kitchen')
   await failNextRequest(kitchen, '/kitchen/orders')
@@ -242,7 +246,9 @@ try {
   const order = await placing
   assert.equal(order.items[0].quantity, 2)
   await customer.waitForFunction(() => document.querySelector('.cart-qty > span')?.textContent === '1')
-  await customer.goto(url('/my-orders.html'))
+  await customer.locator('#last-order').waitFor()
+  await customer.locator('#view-last-order').click()
+  await customer.waitForURL('**/my-orders.html#order-' + order.id)
   await customer.getByText(order.orderNumber, { exact: true }).waitFor()
 
   await staff.goto(url('/staff/orders.html'))
@@ -263,10 +269,15 @@ try {
   const download = await pendingDownload
   const pdf = await readFile(await download.path())
   assert.equal(pdf.subarray(0, 4).toString(), '%PDF')
+  await customer.reload()
+  const customerDownload = customer.waitForEvent('download')
+  await customer.locator('[data-invoice="' + order.id + '"]').click()
+  const customerPdf = await readFile(await (await customerDownload).path())
+  assert.equal(customerPdf.subarray(0, 4).toString(), '%PDF')
   console.log('Staff check-in, cart, WebSocket ticket, payment and PDF passed')
 
   const admin = await newPage({ width: 1280, height: 900 })
-  await admin.goto(url('/'))
+  await admin.goto(url('/login.html'))
   await chooseLanguage(admin, 'en')
   await signIn(admin, 'admin')
   for (const [page, [title, endpoint]] of Object.entries({

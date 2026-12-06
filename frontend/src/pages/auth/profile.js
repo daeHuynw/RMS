@@ -55,7 +55,7 @@ passwordForm.addEventListener('submit', async (event) => {
     flash(["Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới…", "Password updated. Sign in with your new password…"], false)
     clearTokens()
     setTimeout(() => {
-      window.location.href = '/'
+      window.location.href = '/login.html'
     }, 1500)
   } catch (err) {
     flash(apiFeedback(err, ["Đổi mật khẩu thất bại", "Could not change the password"]), true)

@@ -17,7 +17,7 @@ export default defineConfig({
           children: `html.dining-arrival-pending::before {
             content: "RMS"; position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
             background: #201416; color: #f7f1e7; pointer-events: none;
-            font: 600 clamp(1.8rem, 4vw, 2.9rem)/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .16em;
+            font: 600 clamp(1.8rem, 4vw, 2.9rem)/1 "Times New Roman", serif; letter-spacing: .16em;
           }`,
         },
         {
@@ -52,6 +52,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: resolve(import.meta.dirname, 'index.html'),
+        login: resolve(import.meta.dirname, 'login.html'),
         home: resolve(import.meta.dirname, 'home.html'),
         register: resolve(import.meta.dirname, 'register.html'),
         profile: resolve(import.meta.dirname, 'profile.html'),

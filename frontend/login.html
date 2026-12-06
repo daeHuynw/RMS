@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-en="Sign in — RMS">Đăng nhập — RMS</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/styles/dining.css" />
+  </head>
+  <body class="customer-theme dining-page dining-inner-page dining-auth-page">
+    <main class="page">
+      <form id="login-form" class="card">
+        <h1 data-en="Sign in">Đăng nhập</h1>
+        <p class="muted" data-en="Access your reservations and orders">Xem đặt bàn và đơn của bạn</p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" required />
+        <label for="password" data-en="Password">Mật khẩu</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+        <button type="submit" data-en="Sign in">Đăng nhập</button>
+        <p class="muted" style="margin-top: 16px">
+          <span data-en="Need an account?">Chưa có tài khoản?</span> <a id="login-register-link" href="/register.html" data-en="Register">Đăng ký</a>
+          · <a href="/home.html" data-en="Home">Trang chủ</a>
+          · <a href="/menu.html" data-en="Menu">Thực đơn</a>
+        </p>
+      </form>
+    </main>
+    <footer class="dining-footer" hidden></footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

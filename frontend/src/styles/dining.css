@@ -3,7 +3,7 @@
   --dining-gutter: clamp(1.25rem, 5vw, 5.5rem);
   --dining-content-width: 75rem;
   --dining-header-height: 68px;
-  --dining-panel-duration: 500ms;
+  --dining-panel-duration: 260ms;
   --dining-grain: url("../assets/paper-grain.png");
   --dining-paper: radial-gradient(ellipse at 50% 33%, #faf8f1, #f2ece1 92%);
 }
@@ -117,7 +117,7 @@
 
 .app-nav-dining.is-open .app-nav-panel::before {
   transform: translateX(0);
-  transition-delay: var(--dining-panel-duration);
+  transition-delay: 40ms;
 }
 
 .app-nav-dining .app-nav-scroll {
@@ -157,19 +157,19 @@
   color: inherit;
   opacity: 0;
   transform: translateY(.5rem);
-  transition: opacity .65s ease, transform .65s var(--ease-out), color var(--t-fast);
+  transition: opacity .22s ease, transform .22s var(--ease-out), color var(--t-fast);
 }
 
 .app-nav-dining.is-open .app-nav-panel :is(.app-nav-link, .app-nav-cart, .app-nav-logout, .app-nav-user) {
   opacity: 1;
   transform: none;
   animation: none;
-  --link-delay: calc(var(--group-delay, 700ms) + var(--n, 0) * 80ms);
+  --link-delay: calc(var(--group-delay, 80ms) + var(--n, 0) * 24ms);
   transition-delay: var(--link-delay), var(--link-delay), 0s;
 }
 
 .app-nav-dining .app-nav-auth {
-  --group-delay: 900ms;
+  --group-delay: 128ms;
   max-inline-size: 14rem;
 }
 .app-nav-dining .app-nav-auth > :nth-child(2) { --n: 1; }

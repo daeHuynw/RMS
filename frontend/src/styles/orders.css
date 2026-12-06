@@ -150,3 +150,13 @@ select {
   width: auto;
   margin-top: var(--space-2);
 }
+.order-confirmation {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border-inline-start: 2px solid var(--gold);
+  background: var(--dining-ivory);
+}
+.order-confirmation h2 { margin: 0 0 .5rem; }
+.order-confirmation a { display: inline-flex; align-items: center; min-height: 44px; }
+.order-card { scroll-margin-top: calc(var(--dining-header-height, 68px) + 1rem); }
+.order-card [data-invoice] { margin-top: .75rem; min-height: 44px; }

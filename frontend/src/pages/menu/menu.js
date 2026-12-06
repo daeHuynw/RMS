@@ -1,5 +1,6 @@
 import { apiFeedback } from '../../feedback.js'
-import { setCopy, showCopy } from '../../localize.js'
+import { copy, setCopy, showCopy } from '../../localize.js'
+import { menuEnglish } from '../../menu-copy.js'
 import { api } from '../../api.js'
 import { hasAnyRole } from '../../auth.js'
 import { addToCart } from '../../cart.js'
@@ -10,9 +11,10 @@ import { bindMenuScroll } from './menu-scroll.js'
 import { createMenuStage } from './menu-stage.js'
 import '../../effects.js'
 
-const me = await mountAppNav()
+const account = mountAppNav()
 
 const loadingEl = document.getElementById('menu-loading')
+const retryMenu = document.getElementById('menu-retry')
 const errorEl = document.getElementById('menu-error')
 const actionErrorEl = document.getElementById('menu-action-error')
 const feedbackEl = document.getElementById('menu-feedback')
@@ -32,12 +34,13 @@ let lastAction
 /** @type {{ reservationId:number, tableId:number, tableCode:string, tableSessionId:number } | null} */
 let orderContext = null
 /** Khách / ADMIN đã đăng nhập mới có Thêm giỏ, Đặt ngay; STAFF/KITCHEN chỉ xem. */
-const loggedIn = me != null && hasAnyRole(me, CART_ROLES)
+let loggedIn = false
+let menuItems = []
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const stage = createMenuStage(stageEl.querySelector('.menu-stage-visual'), reducedMotion)
 const nav = document.querySelector('#app-nav')
 const navSize = new ResizeObserver(() => {
-  document.body.style.setProperty('--menu-top', `${nav.offsetHeight}px`)
+  if (nav.offsetHeight) document.body.style.setProperty('--menu-top', `${nav.offsetHeight}px`)
 })
 navSize.observe(nav)
 
@@ -62,6 +65,8 @@ function canOrder() {
 }
 
 function renderCatalog(catalog) {
+  menuItems = catalog.items
+  layoutEl.classList.toggle('menu-layout-with-photos', menuItems.some((item) => item.imageUrl))
   const categories = catalog.categories.map((category) => ({ ...category, items: [] }))
   const byId = new Map(categories.map((category) => [category.id, category]))
   const otherItems = []
@@ -89,16 +94,19 @@ function renderCatalog(catalog) {
     button.type = 'button'
     button.setAttribute('aria-controls', section.id)
     button.setAttribute('aria-pressed', 'false')
-    if (category.name) button.title = button.textContent = heading.textContent = category.name
-    else {
-      setCopy(button, 'Món khác', 'Other dishes')
-      setCopy(heading, 'Món khác', 'Other dishes')
+    const name = category.name || 'Món khác'
+    const english = category.name ? menuEnglish(name) : 'Other dishes'
+    if (category.name) {
+      button.title = name
+      button.dataset.enTitle = english
     }
+    setCopy(button, name, english)
+    setCopy(heading, name, english)
     section.append(heading)
     if (category.description) {
       const description = document.createElement('p')
       description.className = 'muted menu-category-description'
-      description.textContent = category.description
+      setCopy(description, category.description, menuEnglish(category.description))
       section.append(description)
     }
     renderItems(section, category.items)
@@ -154,14 +162,15 @@ function renderItems(container, items) {
   for (const item of items) {
     const row = document.createElement('article')
     row.className = 'menu-item'
+    row.dataset.menuItem = item.id
     const img = item.imageUrl
       ? `<img class="menu-thumb" src="${escapeHtml(item.imageUrl)}" alt="" loading="lazy" />`
       : ``
     row.innerHTML = `
       ${img}
       <div class="menu-item-body">
-        <h3>${escapeHtml(item.name)}</h3>
-        <p class="muted">${escapeHtml(item.description || '')}</p>
+        <h3>${copy(item.name, menuEnglish(item.name))}</h3>
+        <p class="muted">${copy(item.description, menuEnglish(item.description))}</p>
         ${itemActions(item)}
       </div>
       <p class="price">${moneyCopy(item.price)}</p>
@@ -194,7 +203,7 @@ listEl.addEventListener('click', async (event) => {
     }
     addToCart(payloadFromBtn(cartBtn))
     const dish = cartBtn.getAttribute('data-name')
-    flash([`Đã thêm «${dish}» vào giỏ`, `Added “${dish}” to your cart`], false)
+    flash([`Đã thêm «${dish}» vào giỏ`, `Added “${menuEnglish(dish)}” to your cart`], false)
     return
   }
   if (orderBtn) {
@@ -223,7 +232,16 @@ listEl.addEventListener('click', async (event) => {
   }
 })
 
+retryMenu.addEventListener('click', () => { void load() })
+void load()
+
+const me = await account
+loggedIn = hasAnyRole(me, CART_ROLES)
 if (loggedIn) {
+  const byId = new Map(menuItems.map((item) => [String(item.id), item]))
+  listEl.querySelectorAll('[data-menu-item]').forEach((row) => {
+    row.querySelector('.menu-item-body').insertAdjacentHTML('beforeend', itemActions(byId.get(row.dataset.menuItem)))
+  })
   gotoCart.hidden = Boolean(document.querySelector('.app-nav-cart-header'))
   bindOrderContext(hintEl, contextRetry, {
     waiting: ['Bạn có thể thêm món vào giỏ. Hãy báo nhân viên nhận bàn để đặt món.', 'You can add dishes to your cart. Check in with staff to place an order.'],
@@ -247,15 +265,15 @@ if (loggedIn) {
 }
 
 async function load() {
+  retryMenu.hidden = errorEl.hidden = true
+  loadingEl.hidden = false
   try {
-    const catalog = await api('/menu')
+    const catalog = await api('/menu', { anonymous: true })
     loadingEl.hidden = true
     renderCatalog(catalog)
   } catch (err) {
     loadingEl.hidden = true
     showCopy(errorEl, apiFeedback(err, ['Không tải được thực đơn', 'Could not load the menu']))
-    errorEl.hidden = false
+    errorEl.hidden = retryMenu.hidden = false
   }
 }
-
-load()

@@ -2,30 +2,12 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title data-en="Sign in — RMS">Đăng nhập — RMS</title>
-    <link rel="stylesheet" href="/src/style.css" />
-    <link rel="stylesheet" href="/src/styles/dining.css" />
+    <title>RMS</title>
+    <script>
+      const next = new URLSearchParams(location.search).get('next')
+      location.replace(next === 'reservations' ? '/login.html' + location.search : '/home.html' + location.hash)
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=/home.html" /></noscript>
   </head>
-  <body class="customer-theme dining-page dining-inner-page dining-auth-page">
-    <main class="page">
-      <form id="login-form" class="card">
-        <h1 data-en="Sign in">Đăng nhập</h1>
-        <p class="muted" data-en="Restaurant Management System">Hệ thống quản lý nhà hàng</p>
-        <p id="error" class="error" hidden></p>
-        <label for="email">Email</label>
-        <input id="email" name="email" type="email" value="an@example.com" required />
-        <label for="password" data-en="Password">Mật khẩu</label>
-        <input id="password" name="password" type="password" required />
-        <button type="submit" data-en="Sign in">Đăng nhập</button>
-        <p class="muted" style="margin-top: 16px">
-          <span data-en="Need an account?">Chưa có tài khoản?</span> <a href="/register.html" data-en="Register">Đăng ký</a>
-          · <a href="/home.html" data-en="Home">Trang chủ</a>
-          · <a href="/menu.html" data-en="Menu">Thực đơn</a>
-        </p>
-      </form>
-    </main>
-    <footer class="dining-footer" hidden></footer>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+  <body><a href="/home.html">RMS</a></body>
 </html>

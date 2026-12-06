@@ -38,7 +38,7 @@ async function explainLoadError(err) {
     if (!me) {
       showError(["Phiên đăng nhập hết hạn. Hãy đăng nhập lại.", "Your session expired. Sign in again."])
       window.setTimeout(() => {
-        window.location.href = '/'
+      window.location.href = '/login.html'
       }, 1200)
       return
     }

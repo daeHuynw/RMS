@@ -97,3 +97,13 @@
 @media (max-width: 767px) {
   .dining-reservation-page .admin-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.avail-preferred {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+.avail-list { scroll-margin-top: calc(var(--dining-header-height) + 1rem); }
+.dining-reservation-page .admin-shell:has(#my-reservations[hidden]) { max-width: 52rem; }
+.dining-reservation-page .admin-grid:has(#my-reservations[hidden]) {
+  grid-template-columns: minmax(0, 38rem);
+  justify-content: center;
+}

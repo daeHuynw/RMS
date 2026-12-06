@@ -52,7 +52,8 @@ export function reveal(root = document) {
     if (el.closest('[data-home-scene]')) return
     if (el.classList.contains('is-in')) return
     if (motion.matches || !io) {
-      el.classList.add('is-in')
+      io?.unobserve(el)
+      el.classList.add('is-in', 'reveal-complete')
       return
     }
     el.classList.add('reveal-pending')
@@ -72,9 +73,9 @@ export function initToTop() {
 reveal()
 initToTop()
 motion.addEventListener('change', () => {
-  if (!motion.matches) {
-    document.querySelectorAll(revealTargets).forEach((el) => {
-      if (!el.closest('[data-home-scene]')) el.classList.remove('is-in', 'reveal-complete')
+  if (motion.matches) {
+    document.querySelectorAll('[data-split].is-in').forEach((heading) => {
+      heading.classList.add('reveal-complete')
     })
   }
   reveal()

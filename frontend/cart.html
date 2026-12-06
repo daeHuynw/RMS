@@ -13,7 +13,7 @@
       <section class="card menu-shell qr-shell">
         <header class="menu-header">
           <div>
-            <h1 data-en="Cart">Giỏ hàng</h1>
+            <h1 tabindex="-1" data-en="Cart">Giỏ hàng</h1>
             <p id="cart-sub" class="muted" data-en="Adjust quantities and place your order">Chỉnh số lượng rồi đặt món</p>
           </div>
           <a class="menu-link" href="/menu.html" data-en="Back to menu">← Thực đơn</a>
@@ -32,8 +32,12 @@
           <label for="discountCode" data-en="Discount code">Mã giảm giá</label>
           <input id="discountCode" maxlength="40" placeholder="tuỳ chọn" data-en-placeholder="optional" />
           <button type="button" id="place-order" data-en="Place order" disabled>Đặt món</button>
-          <p id="last-order" class="muted" hidden></p>
         </div>
+        <section id="order-confirmation" class="order-confirmation" aria-labelledby="order-confirmation-title" hidden>
+          <h2 id="order-confirmation-title" data-en="Order sent">Đã gửi đơn</h2>
+          <p id="last-order" class="muted" tabindex="-1"></p>
+          <a id="view-last-order" href="/my-orders.html" data-en="View your order">Xem đơn của bạn</a>
+        </section>
       </section>
     </main>
     <footer class="dining-footer" hidden></footer>

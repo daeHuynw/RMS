@@ -7,7 +7,7 @@ import { escapeHtml } from '../utils.js'
 import { reveal } from '../effects.js'
 import { navigateWithDiningTransition } from '../dining-transition.js'
 import { initHomeMotion } from './home-motion.js'
-import { HOME_RESERVATION_PATH, saveReservationDraft } from './reservations/reservation-entry.js'
+import { HOME_RESERVATION_PATH, restaurantInstant, restaurantLocal, saveReservationDraft } from './reservations/reservation-entry.js'
 
 const titleEl = document.querySelector('#home-title')
 const subEl = document.querySelector('#home-sub')
@@ -24,7 +24,7 @@ const CARDS = [
   ['/kitchen/', 'Màn hình bếp', 'Kitchen display', ['KITCHEN', 'STAFF', 'ADMIN']],
   ['/admin/dashboard.html', 'Quản trị', 'Administration', ['ADMIN']],
   ['/profile.html', 'Hồ sơ', 'Profile', ['CUSTOMER', 'STAFF', 'KITCHEN', 'ADMIN']],
-  ['/', 'Đăng nhập', 'Sign in', 'guest-only'],
+  ['/login.html', 'Đăng nhập', 'Sign in', 'guest-only'],
   ['/register.html', 'Đăng ký', 'Register', 'guest-only'],
 ].map(([href, vi, en, roles]) => ({ href, labels: [vi, en], roles }))
 
@@ -44,6 +44,15 @@ const contactForm = document.querySelector('#home-contact-form')
 const contactError = document.querySelector('#home-contact-error')
 const notes = contactForm.elements.specialRequest
 const buttonLetters = contactForm.querySelector('.home-contact-button-letters')
+const visitDate = contactForm.elements.date
+visitDate.min = restaurantLocal(new Date()).slice(0, 10)
+contactForm.elements.startTime.addEventListener('change', () => {
+  const { startTime, endTime } = contactForm.elements
+  if (!startTime.value || endTime.value) return
+  const [hours, minutes] = startTime.value.split(':').map(Number)
+  const suggested = Math.min(hours * 60 + minutes + 120, 1439)
+  endTime.value = `${String(Math.floor(suggested / 60)).padStart(2, '0')}:${String(suggested % 60).padStart(2, '0')}`
+})
 
 function renderButtonLetters() {
   const label = translated('Tìm bàn', 'Find a Table')
@@ -75,7 +84,13 @@ contactForm.addEventListener('submit', (event) => {
   const fields = contactForm.elements
   const start = `${fields.date.value}T${fields.startTime.value}`
   const end = `${fields.date.value}T${fields.endTime.value}`
-  if (new Date(end) <= new Date(start)) {
+  if (restaurantInstant(start) <= new Date()) {
+    showCopy(contactError, ['Chọn giờ đến trong tương lai theo giờ nhà hàng.', 'Choose a future arrival in the restaurant’s time zone.'])
+    contactError.hidden = false
+    fields.startTime.focus()
+    return
+  }
+  if (restaurantInstant(end) <= restaurantInstant(start)) {
     showCopy(contactError, ['Bạn vui lòng chọn giờ kết thúc sau giờ bắt đầu.', 'Please select an end time after the start time.'])
     contactError.hidden = false
     fields.endTime.focus()
@@ -112,6 +127,35 @@ if (isOps) {
   titleEl.removeAttribute('data-split')
   titleEl.removeAttribute('aria-label')
   subEl.classList.remove('rise')
+} else {
+  const photoUrl = import.meta.env.VITE_RMS_HERO_IMAGE_URL?.trim()
+  if (photoUrl) {
+    const hero = document.querySelector('.home-hero')
+    const photo = new Image()
+    photo.alt = ''
+    photo.className = 'home-hero-photo'
+    photo.hidden = true
+    photo.fetchPriority = 'high'
+    photo.addEventListener('load', () => {
+      photo.hidden = false
+      hero.classList.add('has-photo')
+    })
+    photo.src = photoUrl
+    hero.prepend(photo)
+  }
+  const address = import.meta.env.VITE_RMS_RESTAURANT_ADDRESS?.trim()
+  const hours = import.meta.env.VITE_RMS_RESTAURANT_HOURS?.trim()
+  const email = import.meta.env.VITE_RMS_RESTAURANT_EMAIL?.trim()
+  document.querySelector('#restaurant-contact').hidden = !(address || hours || email)
+  if (address || hours || email) {
+    for (const [id, value] of [['restaurant-address', address], ['restaurant-hours', hours], ['restaurant-email', email]]) {
+      if (!value) continue
+      const element = document.getElementById(id)
+      element.textContent = value
+      element.hidden = false
+      if (element instanceof HTMLAnchorElement) element.href = `mailto:${email}`
+    }
+  }
 }
 
 function renderHome() {
