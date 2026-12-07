@@ -179,3 +179,129 @@
   margin: 0;
   white-space: nowrap;
 }
+
+.dish-reviews-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.dish-reviews-head h3 {
+  margin: 0;
+}
+
+.dish-review-sort {
+  width: auto;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+}
+
+.star-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+  margin: 12px 0 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line, #eee);
+  border-bottom: 1px solid var(--line, #eee);
+}
+
+.star-summary-score {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 88px;
+}
+
+.star-summary-score strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.star-rows {
+  display: grid;
+  gap: 4px;
+}
+
+.star-row {
+  display: grid;
+  grid-template-columns: 2.5em 1fr 2em;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.star-row-count {
+  text-align: right;
+  color: var(--muted, #767676);
+}
+
+.star-bar {
+  height: 8px;
+  background: var(--line, #eee);
+  overflow: hidden;
+}
+
+.star-bar > span {
+  display: block;
+  height: 100%;
+  background: #b8860b;
+}
+
+.dish-more {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.review-reply {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--wine, #5c0a14);
+  background: rgb(0 0 0 / 0.03);
+  font-size: 0.875rem;
+}
+
+.review-reply p {
+  margin: 4px 0 0;
+}
+
+.review-reply-inline {
+  display: block;
+  margin: 6px 0 0;
+}
+
+.review-mine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.review-mine .review-btn {
+  margin: 0;
+}
+
+.review-inline-error {
+  margin-left: 8px;
+  font-size: 0.8rem;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.review-actions button {
+  width: auto;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.reply-form label {
+  display: block;
+}
