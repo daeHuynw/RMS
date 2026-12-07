@@ -1,6 +1,7 @@
 import { api } from '../../api.js'
 import { apiFeedback } from '../../feedback.js'
 import { copy, showCopy } from '../../localize.js'
+import { menuEnglish } from '../../menu-copy.js'
 import { dateTimeCopy, escapeHtml, moneyCopy } from '../../utils.js'
 
 export function starsText(value) {
@@ -21,7 +22,7 @@ export function ratingBadge(rating) {
 
 export async function loadRatings() {
   try {
-    const rows = await api('/menu/ratings')
+    const rows = await api('/menu/ratings', { anonymous: true })
     return new Map(rows.map((r) => [r.menuItemId, r]))
   } catch {
     return new Map()
@@ -98,9 +99,9 @@ export async function openDishDialog(item, rating) {
     <article class="dish-card">
       <button type="button" class="dish-close" data-close aria-label="Đóng" data-en-label="Close">×</button>
       ${img}
-      <h2>${escapeHtml(item.name)}</h2>
-      <p class="muted">${escapeHtml(item.categoryName || '')}</p>
-      <p>${escapeHtml(item.description || '')}</p>
+      <h2>${copy(item.name, menuEnglish(item.name))}</h2>
+      <p class="muted">${copy(item.categoryName || '', menuEnglish(item.categoryName))}</p>
+      <p>${copy(item.description || '', menuEnglish(item.description))}</p>
       <p class="price">${moneyCopy(item.price)}</p>
       <div class="dish-rating">${ratingBadge(rating)}</div>
       <div class="dish-reviews-head">
@@ -137,6 +138,7 @@ export async function openDishDialog(item, rating) {
     try {
       const result = await api(
         `/menu/items/${item.id}/reviews?sort=${sortEl.value}&page=${page}&size=${PAGE_SIZE}`,
+        { anonymous: true },
       )
       if (mine !== request || !dialog.open) return
       if (reset) box.innerHTML = ''
@@ -160,7 +162,7 @@ export async function openDishDialog(item, rating) {
   sortEl.addEventListener('change', () => void loadPage(true))
   moreBtn.addEventListener('click', () => void loadPage(false))
 
-  api(`/menu/items/${item.id}/rating`)
+  api(`/menu/items/${item.id}/rating`, { anonymous: true })
     .then((detail) => {
       if (detail.count) distributionEl.innerHTML = distributionHtml(detail)
     })
