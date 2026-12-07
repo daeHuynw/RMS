@@ -11,6 +11,7 @@ export function createMenuStage(stage, reducedMotion) {
   stage.append(canvas)
 
   let current
+  let requestedScene = 0
   let finishTransition
 
   function getImage(src) {
@@ -26,27 +27,20 @@ export function createMenuStage(stage, reducedMotion) {
     return entry
   }
 
-  function show(src, index, direction = 1) {
+  async function show(src, index, direction = 1) {
+    const request = ++requestedScene
+    const photo = getImage(src)
+    if (photo && !photo.decoded) await photo.ready
+    if (request !== requestedScene || current?.index === index) return
     finishTransition?.()
     const previous = current
     const layer = document.createElement('div')
     layer.className = 'menu-scene'
     layer.dataset.scene = String(index)
-    const photo = getImage(src)
-    const scene = { layer, visual: photo?.decoded ? photo.image.cloneNode() : createMenuArt(index) }
+    const scene = { index, layer, visual: photo?.decoded ? photo.image : createMenuArt(index) }
     layer.append(scene.visual)
     current = scene
     stage.insertBefore(layer, canvas)
-
-    const showPhoto = () => {
-      if (scene !== current || !photo?.decoded || scene.visual instanceof HTMLImageElement) return
-      const image = photo.image.cloneNode()
-      scene.visual.replaceWith(image)
-      scene.visual = image
-    }
-    if (photo && !photo.decoded) photo.ready.then(() => {
-      if (!finishTransition) showPhoto()
-    })
 
     if (!previous || reducedMotion.matches) {
       previous?.layer.remove()
@@ -65,7 +59,6 @@ export function createMenuStage(stage, reducedMotion) {
       stopWebGL?.()
       animation.cancel()
       previous.layer.remove()
-      showPhoto()
     }
     finishTransition = finish
     animation.finished.then(finish, finish)

@@ -11,6 +11,9 @@ import { sendErrorText, sendIdempotent } from '../../utils.js'
 import { bindOrderContext } from '../orders/order-context.js'
 import { bindMenuScroll } from './menu-scroll.js'
 import { createMenuStage } from './menu-stage.js'
+import mainCoursePhoto from '../../assets/menu/main-courses.webp'
+import starterPhoto from '../../assets/menu/starters.webp'
+import beveragePhoto from '../../assets/menu/beverages.webp'
 import { loadRatings, mountDishDetail, ratingBadge } from './reviews.js'
 import '../../effects.js'
 
@@ -70,11 +73,13 @@ function renderCatalog(catalog) {
     section.setAttribute('aria-labelledby', `${section.id}-title`)
     section.inert = true
     section.innerHTML = `
-      <div class="menu-course">
-        <div class="menu-course-content">
-          <h2 id="${section.id}-title">${copy(vi, en)}</h2>
-          <p class="menu-category-description">${copy(...intro)}</p>
-          <div class="menu-items"></div>
+      <div class="menu-course-track">
+        <div class="menu-course">
+          <div class="menu-course-content">
+            <h2 id="${section.id}-title">${copy(vi, en)}</h2>
+            <p class="menu-category-description">${copy(...intro)}</p>
+            <div class="menu-items"></div>
+          </div>
         </div>
       </div>`
     const items = courses[index]
@@ -98,7 +103,7 @@ function renderCatalog(catalog) {
   filtersEl.hidden = listEl.hidden = stageTrack.hidden = false
   menuScroll = bindMenuScroll({
     filters: filtersEl, masthead, sections, stage, stageEl,
-    images: courses.map((items) => items.find((item) => item.imageUrl)?.imageUrl),
+    images: [mainCoursePhoto, starterPhoto, beveragePhoto],
   })
 }
 

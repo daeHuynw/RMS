@@ -13,7 +13,9 @@ const catalog = {
     { id: 1, name: 'Khai vị', description: 'Món mở đầu' },
     { id: 2, name: 'Món chính', description: 'Món mặn chính' },
   ],
-  items: [],
+  items: Array.from({ length: 18 }, (_, index) => ({
+    id: index + 1, categoryId: 1, name: `Starter ${index + 1}`, description: 'Seasonal herbs', price: 65000,
+  })),
 }
 
 async function openPage(width, options = {}) {
@@ -165,9 +167,24 @@ try {
         assert(Math.abs((await stage.boundingBox()).y - art.y) <= 2)
       }
     }
-    await page.mouse.wheel(0, 120)
+    // Cross the boundary by wheel so the new, tall course arrives under momentum.
+    const boundary = await filters.nth(1).evaluate((button) => {
+      const section = document.getElementById(button.getAttribute('aria-controls'))
+      return section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)
+    })
+    await page.mouse.wheel(0, Math.ceil(boundary + 70))
     await page.locator('#menu-category-2.is-current').waitFor()
-    await page.mouse.wheel(0, -120)
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.is-current .menu-course-content')).opacity === '1')
+    const firstStarter = page.locator('#menu-category-2 .menu-item').first()
+    const firstY = (await firstStarter.boundingBox()).y
+    for (let notch = 0; notch < 3; notch++) {
+      const before = await page.evaluate(() => scrollY)
+      await page.mouse.wheel(0, 120)
+      await page.waitForFunction((y) => scrollY >= y + 119, before)
+      assert(Math.abs((await firstStarter.boundingBox()).y - firstY) <= 2)
+      assert.equal(await page.locator('.menu-scene').last().getAttribute('data-scene'), '1')
+    }
+    await page.mouse.wheel(0, -500)
     await page.locator('#menu-category-1.is-current').waitFor()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.waitForFunction(() => document.querySelector('#menu-list').getAnimations({ subtree: true }).length === 0)
@@ -228,21 +245,6 @@ try {
   console.log('1920–320px: bilingual navigation alignment and account grouping passed')
 
   const menu = await openPage(320, { hasTouch: true, isMobile: true })
-  const pngs = await menu.evaluate(() => ['#821a32', '#526448'].map((color) => {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 48
-    const context = canvas.getContext('2d')
-    context.fillStyle = color
-    context.fillRect(0, 0, 48, 48)
-    return canvas.toDataURL().split(',')[1]
-  }))
-  await menu.route('**/motion-fixture/*.png', (route) => {
-    const index = ['first.png', 'second.png'].findIndex((name) => route.request().url().endsWith(name))
-    if (index < 0) return route.fulfill({ status: 404 })
-    return route.fulfill({
-      contentType: 'image/png', body: Buffer.from(pngs[index], 'base64'),
-    })
-  })
   await menu.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))
   await menu.route('**/api/v1/auth/me', (route) =>
     route.fulfill({ json: { fullName: 'Motion test', roles: ['CUSTOMER'] } }))
@@ -255,10 +257,9 @@ try {
   })
   await menu.route('**/api/v1/menu', (route) => route.fulfill({ json: {
     categories: [...catalog.categories, { id: 3, name: 'Đồ uống' }, { id: 4, name: 'Món theo mùa' }],
-    items: ['first', 'second', 'missing'].map((file, index) => ({
-      id: index + 1, categoryId: index + 1, name: ['Gỏi cuốn', 'Cơm gà', 'Món mới'][index], price: 65000,
+    items: ['Gỏi cuốn', 'Cơm gà', 'Món mới'].map((name, index) => ({
+      id: index + 1, categoryId: index + 1, name, price: 65000,
       description: ['Tôm thịt', 'Cơm gà hội an', 'Mô tả mới'][index],
-      imageUrl: `/motion-fixture/${file}.png`,
     })).concat({ id: 4, categoryId: 4, name: 'Bánh theo mùa', description: 'Món mới của bếp', price: 65000 }),
   } }))
 
@@ -282,7 +283,7 @@ try {
   const filters = menu.locator('#menu-filters button')
   const stage = menu.locator('#menu-stage')
   const webglCanvas = stage.locator('.menu-transition')
-  await stage.locator('.menu-scene img').waitFor()
+  assert.match(await stage.locator('.menu-scene img').getAttribute('src'), /main-courses[^/]*\.webp/)
   const masks = await stage.evaluate((element) => ({
     stickyMask: getComputedStyle(element).maskImage,
     visualMask: getComputedStyle(element.querySelector('.menu-stage-visual')).maskImage,
@@ -294,8 +295,7 @@ try {
   await filters.nth(1).press('Enter')
   await webglCanvas.waitFor()
   await stage.locator('[data-scene="1"] img').waitFor()
-  await menu.waitForFunction(() => performance.getEntriesByType('resource')
-    .some((entry) => entry.name.endsWith('/motion-fixture/second.png')))
+  assert.match(await stage.locator('[data-scene="1"] img').getAttribute('src'), /starters[^/]*\.webp/)
   await filters.nth(1).press('ArrowRight')
   await menu.waitForFunction(() => document.querySelector('#menu-filters button:focus')?.ariaPressed === 'true')
   assert.equal(await menu.locator('#menu-filters button:focus').getAttribute('aria-pressed'), 'true')
@@ -307,7 +307,7 @@ try {
   })
   await menu.waitForFunction(() => document.querySelector('#menu-filters button:last-child').ariaPressed === 'true')
   await menu.waitForFunction(() => document.querySelectorAll('#menu-stage .menu-scene').length === 1)
-  assert.equal(await stage.locator('img').count(), 0)
+  assert.match(await stage.locator('[data-scene="2"] img').getAttribute('src'), /beverages[^/]*\.webp/)
   assert.equal(await filters.nth(2).getAttribute('aria-pressed'), 'true')
   assert.deepEqual(await menu.locator('#menu-list .is-current .menu-item h3').allTextContents(), ['Món mới'])
   await menu.evaluate(() => document.querySelector('#menu-category-1').scrollIntoView({ block: 'start', behavior: 'instant' }))

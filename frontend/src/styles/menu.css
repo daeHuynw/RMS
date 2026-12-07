@@ -5,7 +5,8 @@
   --menu-scene-height: clamp(4rem, 19svh, 10rem);
   --menu-reading-top: calc(var(--menu-top) + var(--menu-bar-height) + var(--menu-scene-height));
   --menu-reading-height: calc(100dvh - var(--menu-reading-top));
-  --menu-course-hold: 420px;
+  --menu-entry-hold: clamp(480px, 64svh, 720px);
+  --menu-exit-hold: clamp(420px, 52svh, 600px);
   --menu-charcoal: #1c1213;
   --menu-light: #f7f1e7;
   --menu-muted: #dac9bc;
@@ -206,7 +207,7 @@
 }
 
 .menu-section {
-  min-block-size: calc(var(--menu-reading-height) + var(--menu-course-hold));
+  min-block-size: calc(var(--menu-reading-height) + var(--menu-entry-hold) + var(--menu-exit-hold));
   scroll-margin-top: var(--menu-reading-top);
   pointer-events: none;
 }
@@ -214,15 +215,27 @@
 .menu-section::after {
   content: '';
   display: block;
-  block-size: var(--menu-course-hold);
+  block-size: var(--menu-exit-hold);
 }
 
 /* Adjacent courses share a viewport so the next can fade in at the same reading line. */
 .menu-section:not(:last-child) { margin-bottom: calc(-1 * var(--menu-reading-height)); }
 
+.menu-course-track {
+  position: sticky;
+  top: min(var(--menu-reading-top), calc(100dvh - var(--course-height) - var(--menu-entry-hold)));
+}
+
+/* The inner sticky element spends this distance at the reading line before a tall list moves. */
+.menu-course-track::after {
+  content: '';
+  display: block;
+  height: var(--menu-entry-hold);
+}
+
 .menu-course {
   position: sticky;
-  top: var(--course-pin-top, var(--menu-reading-top));
+  top: var(--menu-reading-top);
   padding: clamp(.85rem, 2.25vw, 2rem) var(--dining-gutter) 1.25rem;
 }
 
@@ -238,7 +251,7 @@
   visibility: visible;
   translate: none;
   pointer-events: auto;
-  transition: opacity 460ms ease 180ms, translate 640ms var(--ease-out) 150ms;
+  transition: opacity 460ms ease 60ms, translate 520ms var(--ease-out);
 }
 
 .menu-section h2 {
@@ -326,6 +339,14 @@
     top: var(--menu-top);
     height: calc(100dvh - var(--menu-top));
     background: transparent;
+  }
+
+  .menu-stage-visual {
+    /* Give the landscape photos room on portrait-shaped desktop panels. */
+    top: 50%;
+    bottom: auto;
+    height: min(100%, 43vw);
+    transform: translateY(-50%);
   }
 }
 

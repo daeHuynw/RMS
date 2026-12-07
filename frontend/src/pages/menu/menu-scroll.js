@@ -1,6 +1,6 @@
 ﻿export function bindMenuScroll({ filters, masthead, sections, stage, stageEl, images }) {
   const buttons = [...filters.children]
-  const courses = sections.map((section) => section.firstElementChild)
+  const courses = sections.map((section) => section.querySelector('.menu-course'))
   const nav = document.getElementById('app-nav')
   let active = -1
   let frame = 0
@@ -60,20 +60,21 @@
     style.setProperty('--menu-top', `${nav.offsetHeight}px`)
     style.setProperty('--menu-bar-height', `${filters.offsetHeight}px`)
     style.setProperty('--menu-masthead-height', `${masthead.offsetHeight}px`)
-    const line = parseFloat(getComputedStyle(sections[0]).scrollMarginTop)
-    // A tall course scrolls naturally until its last line fits above the viewport edge.
     for (const course of courses) {
-      course.style.setProperty('--course-pin-top', `${Math.min(line, innerHeight - course.offsetHeight)}px`)
+      course.parentElement.style.setProperty('--course-height', `${course.offsetHeight}px`)
     }
     schedule()
   }
 
   function releaseReadingHold(element) {
     const course = element.closest('.menu-course')
-    if (!course?.parentElement.classList.contains('is-current')) return
-    // Keep the visible text in place when expanding a course while it is pinned.
-    const hold = course.getBoundingClientRect().top - course.parentElement.getBoundingClientRect().top
-    if (hold > 1) scrollBy({ top: -hold, behavior: 'instant' })
+    const section = course?.closest('.menu-section')
+    if (!section?.classList.contains('is-current')) return
+    // Discard only the exit hold when expanding. The entry hold still precedes every dish.
+    const track = course.parentElement
+    const entry = track.offsetHeight - course.offsetHeight
+    const extra = course.getBoundingClientRect().top - section.getBoundingClientRect().top - entry
+    if (extra > 1) scrollBy({ top: -extra, behavior: 'instant' })
   }
 
   const layout = new ResizeObserver(measure)
