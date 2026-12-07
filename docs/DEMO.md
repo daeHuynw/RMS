@@ -48,6 +48,22 @@ Không dùng `qr.html` để gọi món (trang stub chuyển về menu).
 - [ ] Audit log
 - [ ] Nav chỉ hiện link ADMIN (CUSTOMER không thấy)
 
+## Đánh giá món
+
+Dữ liệu mẫu (6 khách demo, 8 đơn đã hoàn tất, 16 đánh giá, 3 phản hồi của nhà hàng, 1 review spam đã ẩn). Chạy sau khi backend đã khởi động ít nhất một lần (để có bảng `dish_reviews`), chạy lại nhiều lần không bị trùng:
+
+```bash
+mysql -u root -p rms_db < scripts/seed-demo-reviews.sql
+```
+
+Hoặc mở file trong MySQL Workbench → chọn `rms_db` → ⚡. Gỡ dữ liệu mẫu: `scripts/remove-demo-reviews.sql`. Tài khoản `demo.*@rms.local` không đăng nhập được.
+
+- [ ] `menu.html`: ô **tìm món**, lọc **giá từ / đến**, **sắp xếp** (mặc định / đánh giá cao / giá / tên) trong từng danh mục
+- [ ] Mỗi món hiện **sao + số lượt**; bấm tên món → popup: **biểu đồ phân bố sao**, sắp xếp review, **Xem thêm**, phản hồi của nhà hàng
+- [ ] Customer, đơn `COMPLETED` → `my-orders.html`: **Đánh giá** (bắt buộc chọn sao) → **Sửa** → **Xoá** (bấm 2 lần)
+- [ ] Đơn chưa thanh toán / đơn staff tạo (không gắn khách) → không có nút đánh giá
+- [ ] `admin/reviews.html`: lọc theo món / khách / sao / **chưa phản hồi** · **Trả lời** · **Ẩn / Hiện lại** (review ẩn không tính vào điểm trung bình)
+
 ## Ngoài demo (không làm trong scope học)
 
 - CRM VIP / điểm tích lũy
