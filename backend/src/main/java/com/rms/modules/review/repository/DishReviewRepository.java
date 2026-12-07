@@ -1,17 +1,41 @@
 package com.rms.modules.review.repository;
 
 import com.rms.modules.review.entity.DishReview;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DishReviewRepository extends JpaRepository<DishReview, Long> {
 
+    String ROW_SELECT = """
+            select r.id as id, r.menuItemId as menuItemId, m.name as menuItemName,
+                   r.userId as userId, u.fullName as userName, r.orderId as orderId,
+                   r.rating as rating, r.comment as comment, r.hidden as hidden,
+                   r.adminReply as adminReply, r.repliedAt as repliedAt, r.createdAt as createdAt
+            from DishReview r, MenuItem m, User u
+            where m.id = r.menuItemId and u.id = r.userId
+            """;
+
+    String VISIBLE_FOR_ITEM = " and r.menuItemId = :menuItemId and r.hidden = false ";
+
+    String COUNT_VISIBLE_FOR_ITEM =
+            "select count(r) from DishReview r where r.menuItemId = :menuItemId and r.hidden = false";
+
     interface RatingSummary {
         Long getMenuItemId();
 
         Double getAverage();
+
+        Long getCount();
+    }
+
+    interface StarCount {
+        Integer getRating();
 
         Long getCount();
     }
@@ -35,7 +59,11 @@ public interface DishReviewRepository extends JpaRepository<DishReview, Long> {
 
         Boolean getHidden();
 
-        java.time.Instant getCreatedAt();
+        String getAdminReply();
+
+        Instant getRepliedAt();
+
+        Instant getCreatedAt();
     }
 
     interface ReviewableRow {
@@ -47,7 +75,7 @@ public interface DishReviewRepository extends JpaRepository<DishReview, Long> {
 
         String getMenuItemName();
 
-        java.time.Instant getOrderedAt();
+        Instant getOrderedAt();
     }
 
     boolean existsByUserIdAndOrderIdAndMenuItemId(Long userId, Long orderId, Long menuItemId);
@@ -61,34 +89,33 @@ public interface DishReviewRepository extends JpaRepository<DishReview, Long> {
     List<RatingSummary> summarizeVisible();
 
     @Query("""
-            select r.id as id, r.menuItemId as menuItemId, m.name as menuItemName,
-                   r.userId as userId, u.fullName as userName, r.orderId as orderId,
-                   r.rating as rating, r.comment as comment, r.hidden as hidden, r.createdAt as createdAt
-            from DishReview r, MenuItem m, User u
-            where m.id = r.menuItemId and u.id = r.userId
-              and r.menuItemId = :menuItemId and r.hidden = false
-            order by r.createdAt desc, r.id desc
+            select r.rating as rating, count(r) as count
+            from DishReview r
+            where r.menuItemId = :menuItemId and r.hidden = false
+            group by r.rating
             """)
-    List<ReviewRow> findVisibleByMenuItem(@Param("menuItemId") Long menuItemId);
+    List<StarCount> countStars(@Param("menuItemId") Long menuItemId);
 
-    @Query("""
-            select r.id as id, r.menuItemId as menuItemId, m.name as menuItemName,
-                   r.userId as userId, u.fullName as userName, r.orderId as orderId,
-                   r.rating as rating, r.comment as comment, r.hidden as hidden, r.createdAt as createdAt
-            from DishReview r, MenuItem m, User u
-            where m.id = r.menuItemId and u.id = r.userId
-            order by r.createdAt desc, r.id desc
-            """)
+    @Query(value = ROW_SELECT + VISIBLE_FOR_ITEM + "order by r.createdAt desc, r.id desc",
+            countQuery = COUNT_VISIBLE_FOR_ITEM)
+    Page<ReviewRow> findVisibleNewest(@Param("menuItemId") Long menuItemId, Pageable pageable);
+
+    @Query(value = ROW_SELECT + VISIBLE_FOR_ITEM + "order by r.rating desc, r.createdAt desc, r.id desc",
+            countQuery = COUNT_VISIBLE_FOR_ITEM)
+    Page<ReviewRow> findVisibleHighest(@Param("menuItemId") Long menuItemId, Pageable pageable);
+
+    @Query(value = ROW_SELECT + VISIBLE_FOR_ITEM + "order by r.rating asc, r.createdAt desc, r.id desc",
+            countQuery = COUNT_VISIBLE_FOR_ITEM)
+    Page<ReviewRow> findVisibleLowest(@Param("menuItemId") Long menuItemId, Pageable pageable);
+
+    @Query(ROW_SELECT + " order by r.createdAt desc, r.id desc")
     List<ReviewRow> findAllForAdmin();
 
-    @Query("""
-            select r.id as id, r.menuItemId as menuItemId, m.name as menuItemName,
-                   r.userId as userId, u.fullName as userName, r.orderId as orderId,
-                   r.rating as rating, r.comment as comment, r.hidden as hidden, r.createdAt as createdAt
-            from DishReview r, MenuItem m, User u
-            where m.id = r.menuItemId and u.id = r.userId and r.id = :id
-            """)
-    java.util.Optional<ReviewRow> findRowById(@Param("id") Long id);
+    @Query(ROW_SELECT + " and r.userId = :userId order by r.createdAt desc, r.id desc")
+    List<ReviewRow> findMine(@Param("userId") Long userId);
+
+    @Query(ROW_SELECT + " and r.id = :id")
+    Optional<ReviewRow> findRowById(@Param("id") Long id);
 
     @Query("""
             select count(i)
