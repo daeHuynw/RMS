@@ -6,7 +6,7 @@ import { api, apiBlob } from '../../api.js'
 import { requireCustomer } from '../auth/requireCustomer.js'
 import { mountAppNav } from '../../nav.js'
 import { escapeHtml, moneyCopy, dateTimeCopy } from '../../utils.js'
-import { mountReviewButtons, reviewControl } from './review-form.js'
+import { loadReviewState, mountReviewButtons, reviewSlot } from './review-form.js'
 
 await mountAppNav()
 
@@ -17,11 +17,7 @@ const listEl = document.querySelector('#order-list')
 await requireCustomer({ loginRedirect: '/login.html?next=orders' })
 
 try {
-  const [rows, reviewable] = await Promise.all([
-    api('/orders/my'),
-    api('/reviews/reviewable').catch(() => []),
-  ])
-  const canReview = new Set(reviewable.map((r) => `${r.orderId}:${r.menuItemId}`))
+  const [rows, reviewState] = await Promise.all([api('/orders/my'), loadReviewState()])
   loadingEl.hidden = true
   if (!rows.length) {
     listEl.innerHTML = '<p class="muted" data-en="No orders yet. Reserve a table, check in with staff and order from the menu.">Chưa có đơn nào. Đặt bàn, nhờ nhân viên check-in khi tới, rồi gọi món từ Thực đơn.</p>'
@@ -34,7 +30,7 @@ try {
       const lines = (order.items || [])
         .map(
           (i) =>
-            `<li>${copy(i.itemName, menuEnglish(i.itemName))} × ${i.quantity} · ${moneyCopy(i.unitPrice)}${reviewControl(order, i, canReview)}</li>`,
+            `<li>${copy(i.itemName, menuEnglish(i.itemName))} × ${i.quantity} · ${moneyCopy(i.unitPrice)}${reviewSlot(order, i)}</li>`,
         )
         .join('')
       card.innerHTML = `
@@ -49,7 +45,7 @@ try {
       `
       listEl.append(card)
     }
-    mountReviewButtons(listEl)
+    mountReviewButtons(listEl, reviewState)
     const current = document.getElementById(location.hash.slice(1))
     if (current?.classList.contains('order-card')) current.focus()
   }
