@@ -33,6 +33,12 @@ public class DishReview {
     @Column(length = 1000)
     private String comment;
 
+    @Column(name = "admin_reply", length = 1000)
+    private String adminReply;
+
+    @Column(name = "replied_at")
+    private Instant repliedAt;
+
     @Column(name = "is_hidden", nullable = false)
     private boolean hidden = false;
 
@@ -77,6 +83,24 @@ public class DishReview {
 
     public String getComment() {
         return comment;
+    }
+
+    public void edit(int rating, String comment) {
+        this.rating = rating;
+        this.comment = comment;
+    }
+
+    public String getAdminReply() {
+        return adminReply;
+    }
+
+    public Instant getRepliedAt() {
+        return repliedAt;
+    }
+
+    public void reply(String adminReply, Instant repliedAt) {
+        this.adminReply = adminReply;
+        this.repliedAt = adminReply == null ? null : repliedAt;
     }
 
     public boolean isHidden() {
