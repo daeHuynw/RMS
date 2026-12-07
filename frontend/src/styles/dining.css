@@ -6,6 +6,8 @@
   --dining-panel-duration: 260ms;
   --dining-grain: url("../assets/paper-grain.png");
   --dining-paper: radial-gradient(ellipse at 50% 33%, #faf8f1, #f2ece1 92%);
+  --dining-hero-background: radial-gradient(ellipse at 79% 36%, #593335, transparent 59%),
+    linear-gradient(120deg, #1c1213 24%, #321d20 76%, #241516);
 }
 
 .dining-page .app-nav-dining {
@@ -181,10 +183,10 @@
   border: 0;
   letter-spacing: normal;
   text-transform: none;
-  font: 500 clamp(1.75rem, 3.2vw, 3.1rem)/1.14 var(--font-display);
+  font: 500 clamp(1.8rem, 3.35vw, 3.25rem)/1.14 var(--font-display);
 }
 
-.app-nav-dining .app-nav-auth .app-nav-link { font-size: clamp(1.5rem, 2.45vw, 2.15rem); }
+.app-nav-dining .app-nav-auth .app-nav-link { font-size: clamp(1.55rem, 2.55vw, 2.25rem); }
 .app-nav-dining .app-nav-link.is-active { text-underline-offset: .2em; text-decoration-thickness: 1px; }
 .app-nav-dining .app-nav-panel :is(a, button):hover { color: var(--sand); }
 .app-nav-dining .app-nav-cart,
@@ -217,7 +219,7 @@
 
 .dining-inner-page > .page > .card h1 {
   color: var(--dining-wine);
-  font-size: clamp(2.3rem, 5vw, 3.6rem);
+  font-size: clamp(2.4rem, 5.25vw, 3.8rem);
 }
 
 .dining-inner-page .menu-header {
@@ -269,7 +271,7 @@
   display: flex;
   align-items: center;
   min-height: 44px;
-  font-size: var(--font-size-sm);
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
 }
 .dining-footer nav a:hover { text-decoration: underline; }
 .dining-footer-booking {
@@ -279,7 +281,7 @@
   padding: 0 1.25rem;
   justify-self: start;
   border: 1px solid currentColor;
-  font-size: var(--font-size-xs);
+  font-size: 1rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .09em;

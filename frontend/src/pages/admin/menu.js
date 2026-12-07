@@ -5,6 +5,7 @@ import { api } from '../../api.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
 import { escapeHtml, moneyCopy } from '../../utils.js'
+import { importDiningMenu } from './import-menu.js'
 
 await mountAppNav()
 
@@ -19,6 +20,8 @@ const imageHint = document.querySelector('#image-hint')
 const categorySelect = document.querySelector('#categoryId')
 const formTitle = document.querySelector('#form-title')
 const resetBtn = document.querySelector('#reset-btn')
+const importBtn = document.querySelector('#import-menu')
+const importStatus = document.querySelector('#import-status')
 
 let categories = []
 let items = []
@@ -85,10 +88,31 @@ function render() {
 }
 
 async function load() {
+  const selectedCategory = categorySelect.value
   ;[categories, items] = await Promise.all([api('/admin/categories'), api('/admin/menu')])
   fillCategories()
+  if (categories.some(({ id }) => String(id) === selectedCategory)) categorySelect.value = selectedCategory
   render()
 }
+
+importBtn.addEventListener('click', async () => {
+  importBtn.disabled = true
+  errorEl.hidden = okEl.hidden = true
+  setCopy(importStatus, 'Đang bổ sung món vào thực đơn…', 'Adding dishes to the menu…')
+  try {
+    const added = await importDiningMenu()
+    await load()
+    setCopy(importStatus,
+      added ? `Đã thêm ${added} món vào thực đơn.` : 'Bộ thực đơn RMS đã có đủ món.',
+      added ? `Added ${added} ${added === 1 ? 'dish' : 'dishes'} to the menu.` : 'The RMS menu is already complete.')
+  } catch (err) {
+    await load().catch(() => {})
+    setCopy(importStatus, 'Bấm nhập lại để bổ sung các món còn thiếu.', 'Import again to add any remaining dishes.')
+    flash(apiFeedback(err, ['Chưa nhập xong thực đơn', 'The menu import did not finish']), true)
+  } finally {
+    importBtn.disabled = false
+  }
+})
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
@@ -201,3 +225,4 @@ bodyEl.addEventListener('click', async (event) => {
 await requireAdmin()
 await load()
 resetForm()
+importBtn.disabled = false

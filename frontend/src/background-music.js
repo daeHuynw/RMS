@@ -1,13 +1,14 @@
 import { onLanguageChange } from './i18n.js'
 import { translated } from './localize.js'
 
-const source = import.meta.env.VITE_RMS_MUSIC_URL?.trim()
+const customSource = import.meta.env.VITE_RMS_MUSIC_URL?.trim()
+const source = customSource || `${import.meta.env.BASE_URL}from-the-start-ambient.mp3`
 const labels = {
-  unavailable: ['Chưa có nhạc nền', 'Background music is unavailable'],
   off: ['Bật nhạc nền', 'Play background music'],
   starting: ['Dừng tải nhạc nền', 'Stop loading background music'],
-  playing: ['Tắt nhạc nền', 'Pause background music'],
-  resume: ['Phát tiếp nhạc nền', 'Resume background music'],
+  playing: ['Tắt nhạc nền', 'Turn off background music'],
+  blocked: ['Bật nhạc', 'Play music'],
+  resume: ['Bật nhạc nền', 'Play background music'],
   failed: ['Không phát được nhạc nền. Bấm để thử lại.', 'Music could not play. Select to retry.'],
 }
 
@@ -22,8 +23,9 @@ export function mountBackgroundMusic(toggle, scope) {
       <path class="sound-waves" d="M15 9a4.25 4.25 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12"/>
       <path class="sound-cross" d="m16 10 5 5m0-5-5 5"/>
       <path class="sound-resume" d="m16 9 5 3-5 3z"/>
-    </svg>`
+    </svg><span class="sound-label" aria-hidden="true" hidden></span>`
   toggle.after(button)
+  const visibleLabel = button.querySelector('.sound-label')
 
   let state
   function show(next) {
@@ -33,30 +35,29 @@ export function mountBackgroundMusic(toggle, scope) {
     button.setAttribute('aria-pressed', String(state === 'playing'))
     button.setAttribute('aria-label', label)
     button.title = label
+    visibleLabel.hidden = next !== 'blocked'
+    visibleLabel.textContent = label
   }
   onLanguageChange(() => show(state))
-  show(source ? 'off' : 'unavailable')
-  if (!source) {
-    button.setAttribute('aria-disabled', 'true')
-    return
-  }
+  show('off')
 
   const audio = document.createElement('audio')
   audio.hidden = true
   audio.loop = true
   audio.preload = 'none'
-  audio.volume = .24
+  if (customSource) audio.volume = .24
   button.after(audio)
 
   const preferenceKey = `rms-music-${scope}`
   const positionKey = `${preferenceKey}-position:${source}`
-  let enabled = false
+  let enabled = scope === 'guest'
   let position = 0
   let request = 0
 
   function loadSession() {
     try {
-      enabled = localStorage.getItem(preferenceKey) === 'on'
+      const preference = localStorage.getItem(preferenceKey)
+      enabled = preference ? preference === 'on' : scope === 'guest'
       const time = Number(sessionStorage.getItem(positionKey))
       if (Number.isFinite(time) && time >= 0) position = time
     } catch {
@@ -88,12 +89,16 @@ export function mountBackgroundMusic(toggle, scope) {
       await audio.play()
       if (attempt === request) show('playing')
     } catch (error) {
-      if (attempt === request) show(error.name === 'NotAllowedError' ? 'resume' : 'failed')
+      if (attempt === request) show(error.name === 'NotAllowedError' ? 'blocked' : 'failed')
     }
   }
 
-  function pause() {
+  function pause({ reset = false } = {}) {
     request++
+    if (reset) {
+      position = 0
+      seek()
+    }
     savePosition()
     audio.pause()
     show('off')
@@ -106,8 +111,10 @@ export function mountBackgroundMusic(toggle, scope) {
     } catch {
       // Use the in-memory choice.
     }
-    if (enabled) void play()
-    else pause()
+    if (enabled) {
+      position = 0
+      void play()
+    } else pause({ reset: true })
   })
 
   audio.addEventListener('error', () => { if (enabled) show('failed') })
@@ -117,7 +124,7 @@ export function mountBackgroundMusic(toggle, scope) {
       show('resume')
     }
   })
-  addEventListener('pagehide', pause)
+  addEventListener('pagehide', () => pause())
   addEventListener('pageshow', ({ persisted }) => {
     if (!persisted) return
     loadSession()

@@ -5,7 +5,7 @@
   border-radius: 6px;
   background: #ecfdf5;
   color: #047857;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 }
 
 .qr-shell {
@@ -26,7 +26,7 @@
 
 .qr-cart h2 {
   margin: 0 0 8px;
-  font-size: 1.1rem;
+  font-size: 1.16rem;
 }
 
 .cart-row {
@@ -49,7 +49,7 @@
   width: auto;
   margin-top: 0;
   padding: 4px 10px;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
 }
 
 .btn-add {
@@ -93,7 +93,7 @@
   width: auto;
   margin-top: 0;
   padding: 6px 8px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
 }
 
 .order-card {
@@ -112,7 +112,7 @@
   margin: 8px 0 0;
   padding-left: 18px;
   color: #475569;
-  font-size: 0.9rem;
+  font-size: var(--font-size-base);
 }
 
 .staff-orders-shell {

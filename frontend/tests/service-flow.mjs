@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 const base = process.env.RMS_TEST_BASE
 const password = process.env.RMS_TEST_PASSWORD
 const testTableCode = process.env.RMS_TEST_TABLE_CODE
+const testDish = process.env.RMS_TEST_DISH_ENGLISH
 const emails = Object.fromEntries(
   ['customer', 'staff', 'kitchen', 'admin'].map((role) => [role, process.env['RMS_TEST_' + role.toUpperCase()]]),
 )
@@ -102,33 +103,31 @@ try {
   await filters.nth(2).waitFor()
   await filters.nth(1).focus()
   await visitor.keyboard.press('Enter')
+  await visitor.waitForFunction(() => document.querySelector('#menu-category-2').classList.contains('is-current'))
   assert.equal(await filters.nth(1).getAttribute('aria-pressed'), 'true')
   assert(await filters.nth(1).evaluate((node) => node === document.activeElement))
   await visitor.keyboard.press('Tab')
   await visitor.keyboard.press('Enter')
+  await visitor.waitForFunction(() => document.querySelector('#menu-category-3').classList.contains('is-current'))
   assert.equal(await filters.nth(2).getAttribute('aria-pressed'), 'true')
   assert.equal(await visitor.locator('#menu-filters [aria-pressed="true"]').count(), 1)
   await visitor.waitForFunction(() => {
-    const section = document.querySelector('#menu-category-2')
-    const panel = document.querySelector('#menu-scrollport')
-    const top = section.getBoundingClientRect().top - panel.getBoundingClientRect().top
-    const target = Math.min(panel.scrollHeight - panel.clientHeight,
-      panel.scrollTop + top - parseFloat(getComputedStyle(section).scrollMarginTop))
-    return Math.abs(panel.scrollTop - target) <= 2 && scrollY === 0
+    const section = document.querySelector('#menu-category-3')
+    return Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)) <= 2
   })
   assert.equal(await visitor.locator('#menu-stage .menu-scene').last().getAttribute('data-scene'), '2')
   await filters.first().press('Enter')
-  await visitor.waitForFunction(() => document.querySelector('#menu-scrollport').scrollTop === 0
+  await visitor.waitForFunction(() => document.querySelector('#menu-category-1').classList.contains('is-current')
+    && document.querySelector('#menu-stage .menu-scene:last-of-type')?.dataset.scene === '0'
     && document.querySelectorAll('#menu-stage .menu-scene').length === 1)
   const stageBox = await visitor.locator('#menu-stage').boundingBox()
+  const beforeMenuWheel = await visitor.evaluate(() => scrollY)
   await visitor.mouse.move(stageBox.x + stageBox.width / 2, stageBox.y + stageBox.height / 2)
   await visitor.mouse.wheel(0, 120)
-  await visitor.waitForFunction(() => document.querySelector('#menu-scrollport').scrollTop > 0)
-  assert.equal(await visitor.evaluate(() => scrollY), 0)
-  await visitor.locator('#menu-scrollport').evaluate((panel) => { panel.scrollTop = panel.scrollHeight })
+  await visitor.waitForFunction((before) => scrollY > before, beforeMenuWheel)
+  await visitor.locator('#menu-category-3').evaluate((section) => section.scrollIntoView({ block: 'start', behavior: 'instant' }))
   await visitor.waitForFunction(() => document.querySelector('#menu-filters button:last-child').ariaPressed === 'true')
-  await visitor.mouse.wheel(0, 500)
-  await visitor.waitForFunction(() => scrollY > 0)
+  await visitor.locator('footer').scrollIntoViewIfNeeded()
   console.log('Desktop chapter reveals, live translation, menu keyboard navigation and category motion passed')
 
   const customer = await newPage({ width: 390, height: 844 }, 'reduce')
@@ -223,15 +222,27 @@ try {
   await kitchen.getByText('Live updates connected', { exact: true }).waitFor()
 
   await failNextRequest(customer, '/orders/context')
+  const catalogResponse = customer.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/menu' && r.ok())
   await customer.goto(url('/menu.html'))
   assert.equal(await customer.locator('.app-nav-toggle').getAttribute('aria-expanded'), 'false')
+  let itemButton = customer.locator('.menu-section.is-current [data-detail]').first()
+  if (testDish) {
+    await customer.locator('#menu-search-toggle').click()
+    await customer.locator('#menu-search').fill(testDish)
+    itemButton = customer.getByRole('button', { name: testDish, exact: true })
+  }
+  await itemButton.waitFor()
+  const dishId = Number(await itemButton.getAttribute('data-detail'))
+  const dish = (await (await catalogResponse).json()).items.find((item) => item.id === dishId)
+  await itemButton.click()
+  const detail = customer.locator('.dish-detail.is-open')
+  await detail.locator('.dish-price').waitFor()
   await customer.getByRole('button', { name: 'Retry table check' }).waitFor()
   assert.match(await customer.locator('#order-hint').innerText(), /server encountered an error/)
   await customer.getByRole('button', { name: 'Retry table check' }).click()
   await customer.locator('[data-order]').first().waitFor()
-  const addDish = customer.locator('[data-cart]').first()
-  const dish = await addDish.evaluate((button) => ({ id: Number(button.dataset.cart), price: Number(button.dataset.price) }))
-  await addDish.click()
+  await detail.locator('[data-cart]').click()
+  await customer.keyboard.press('Escape')
   await failNextRequest(customer, '/orders/context')
   await customer.locator('#app-nav-cart').click()
   await customer.waitForURL('**/cart.html')
@@ -277,6 +288,7 @@ try {
   await requestOnClick(staff, transition('CONFIRMED'), 'PATCH', orderPath + '/status')
   const ticket = kitchen.locator('.ticket-card').filter({ hasText: order.orderNumber })
   await ticket.waitFor()
+  if (testDish) assert((await ticket.innerText()).includes(dish.name))
   const item = '/kitchen/order-items/' + order.items[0].id + '/status'
   await requestOnClick(kitchen, ticket.locator('[data-next="PREPARING"]'), 'PATCH', item)
   await requestOnClick(kitchen, ticket.locator('[data-next="READY"]'), 'PATCH', item)

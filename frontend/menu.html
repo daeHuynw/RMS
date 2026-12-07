@@ -12,49 +12,60 @@
   </head>
   <body class="customer-theme dining-page dining-menu-page">
     <main class="page menu-page">
-      <section class="card menu-shell qr-shell">
-        <header class="menu-header">
-          <div>
-            <h1 data-split data-en="Menu">Thực đơn</h1>
-            <p id="menu-sub" class="muted" data-en="Available dishes">Món đang bán</p>
+      <div class="menu-shell">
+        <div class="menu-layout" id="menu-layout">
+          <div class="menu-column">
+            <div class="menu-masthead" id="menu-masthead">
+              <header class="menu-header">
+                <div>
+                  <h1 data-split data-en="Menu">Thực đơn</h1>
+                  <p class="menu-intro" data-en="A taste of the Vietnamese kitchen, from the first bite to the last sip of tea.">Một góc bếp Việt, từ món đầu bữa đến tách trà cuối cùng.</p>
+                </div>
+                <a id="goto-cart" class="menu-link" href="/cart.html" hidden data-en="View cart">Xem giỏ →</a>
+              </header>
+              <p id="menu-error" class="error" role="alert" hidden></p>
+              <button id="menu-retry" class="order-context-retry" type="button" data-en="Reload menu" hidden>Tải lại thực đơn</button>
+              <p id="menu-loading" class="muted" data-en="Loading…">Đang tải…</p>
+              <div id="menu-toolbar" class="menu-toolbar" hidden>
+                <button id="menu-search-toggle" type="button" aria-label="Tìm món" data-en-label="Find a dish" aria-expanded="false" aria-controls="menu-search">
+                  <span class="menu-search-icon" aria-hidden="true"></span>
+                </button>
+                <label class="menu-sort">
+                  <span data-en="Sort">Sắp xếp</span>
+                  <select id="menu-sort">
+                    <option value="default" data-en="Kitchen selection">Thứ tự của bếp</option>
+                    <option value="name" data-en="Name A–Z">Tên A–Z</option>
+                    <option value="rating" data-en="Top rated">Đánh giá cao</option>
+                  </select>
+                </label>
+                <input id="menu-search" type="search" placeholder="Tìm trong thực đơn…" data-en-placeholder="Search the menu…" aria-label="Tìm trong thực đơn" data-en-label="Search the menu" hidden />
+              </div>
+              <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories" hidden></div>
+            </div>
+            <div id="menu-list" class="menu-list" hidden></div>
           </div>
-          <a id="goto-cart" class="menu-link" href="/cart.html" hidden data-en="View cart">Xem giỏ →</a>
-        </header>
-
-        <p id="menu-error" class="error" role="alert" hidden></p>
-        <button id="menu-retry" class="order-context-retry" type="button" data-en="Reload menu" hidden>Tải lại thực đơn</button>
-        <p id="menu-loading" class="muted" data-en="Loading…">Đang tải…</p>
-        <p id="order-hint" class="muted" role="status" hidden></p>
-        <button id="order-context-retry" class="order-context-retry" type="button" data-en="Retry table check" hidden>Kiểm tra lại bàn</button>
-
-        <div id="menu-toolbar" class="menu-toolbar" hidden>
-          <input id="menu-search" class="menu-search" type="search" placeholder="Tìm món…" data-en-placeholder="Search dishes…" aria-label="Tìm món" data-en-label="Search dishes" />
-          <input id="menu-min-price" type="number" min="0" step="1000" placeholder="Giá từ" data-en-placeholder="Min price" aria-label="Giá từ" data-en-label="Min price" />
-          <input id="menu-max-price" type="number" min="0" step="1000" placeholder="Giá đến" data-en-placeholder="Max price" aria-label="Giá đến" data-en-label="Max price" />
-          <select id="menu-sort" aria-label="Sắp xếp" data-en-label="Sort">
-            <option value="default" data-en="Default order">Mặc định</option>
-            <option value="rating" data-en="Top rated">Đánh giá cao</option>
-            <option value="price-asc" data-en="Price: low to high">Giá tăng dần</option>
-            <option value="price-desc" data-en="Price: high to low">Giá giảm dần</option>
-            <option value="name" data-en="Name A–Z">Tên A–Z</option>
-          </select>
-        </div>
-
-        <div class="menu-layout" id="menu-layout" hidden>
-          <div id="menu-filters" class="menu-filters" role="group" aria-label="Danh mục món" data-en-label="Dish categories"></div>
-          <div class="menu-scrollport" id="menu-scrollport" role="region" aria-label="Danh sách món" data-en-label="Dish list" tabindex="0">
-            <div id="menu-list" class="menu-list"></div>
+          <div class="menu-stage-track" id="menu-stage-track" hidden>
             <div class="menu-stage" id="menu-stage" aria-hidden="true">
               <div class="menu-stage-visual"></div>
             </div>
           </div>
         </div>
-      </section>
-      <aside id="menu-feedback" class="menu-feedback" hidden>
-        <p id="menu-ok" class="ok" role="status" hidden></p>
-        <p id="menu-action-error" class="error" role="alert" hidden></p>
-        <button type="button" aria-label="Đóng thông báo" data-en-label="Dismiss notification">×</button>
-      </aside>
+
+        <section id="menu-results" class="menu-results" aria-labelledby="menu-results-title" hidden>
+          <h2 id="menu-results-title" data-en="Search results">Kết quả tìm món</h2>
+          <p id="menu-results-status" class="muted" role="status"></p>
+          <div id="menu-results-list"></div>
+        </section>
+      </div>
+      <template id="menu-actions">
+        <div class="dish-actions">
+          <div class="dish-action-buttons"></div>
+          <p id="order-hint" class="muted" role="status" hidden></p>
+          <button id="order-context-retry" class="order-context-retry" type="button" data-en="Retry table check" hidden>Kiểm tra lại bàn</button>
+          <p id="menu-ok" class="ok" role="status" hidden></p>
+          <p id="menu-action-error" class="error" role="alert" hidden></p>
+        </div>
+      </template>
     </main>
     <footer class="dining-footer" hidden></footer>
     <script type="module" src="/src/pages/menu/menu.js"></script>

@@ -106,8 +106,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: radial-gradient(ellipse at 79% 36%, #593335, transparent 59%),
-    linear-gradient(120deg, #1c1213 24%, #321d20 76%, #241516);
+  background: var(--dining-hero-background);
 }
 
 .home-page:not(.home-ops-page) .home-hero::after {
@@ -148,14 +147,14 @@
 
 .home-page:not(.home-ops-page) .home-title {
   color: inherit;
-  font-size: clamp(4.4rem, 13vw, 11rem);
+  font-size: clamp(4.6rem, 13.6vw, 11.5rem);
   letter-spacing: .095em;
   line-height: .95;
 }
 
 .home-page:not(.home-ops-page) .home-sub {
   color: #ecdcc9;
-  font: 400 clamp(1.3rem, 3vw, 2.15rem)/1.35 var(--font-display);
+  font: 400 clamp(1.4rem, 3.15vw, 2.25rem)/1.35 var(--font-display);
   --reveal-delay: 570ms;
 }
 
@@ -293,7 +292,7 @@
 .home-chapter .home-link { --reveal-delay: 720ms; }
 .home-questions { --reveal-delay: 650ms; }
 
-.home-section-title { font-size: clamp(2.35rem, 6vw, 5rem); }
+.home-section-title { font-size: clamp(2.45rem, 6.3vw, 5.25rem); }
 .home-section-title .word { max-width: 100%; }
 
 .home-scene-ready:not(.is-in) .rise { opacity: 0; }

@@ -2,7 +2,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 }
 
 .rating-stars {
@@ -19,90 +19,91 @@
   font-style: italic;
 }
 
-.menu-toolbar {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.menu-toolbar input,
-.menu-toolbar select {
-  margin-top: 0;
-  width: 100%;
-}
-
-@media (max-width: 640px) {
-  .menu-toolbar {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .menu-toolbar .menu-search {
-    grid-column: 1 / -1;
-  }
-}
-
 .menu-item-name {
   all: unset;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
   cursor: pointer;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font: inherit;
+  color: inherit;
+  text-underline-offset: .14em;
 }
 
-.menu-item-name:hover,
-.menu-item-name:focus-visible {
+.menu-item-name::after {
+  content: '';
+  flex: none;
+  width: .35em;
+  height: .35em;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  rotate: 45deg;
+  transition: rotate 240ms var(--ease-out);
+}
+
+.menu-item-name[aria-expanded="true"]::after { rotate: -135deg; }
+.menu-list .menu-item-name { scroll-margin-block-start: calc(var(--menu-reading-top) + .5rem); }
+
+.menu-item-name:hover {
+  background: transparent;
   text-decoration: underline;
 }
 
-.menu-thumb-btn {
-  all: unset;
-  cursor: pointer;
-  flex-shrink: 0;
+.menu-item-name:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
-.dish-dialog {
-  width: min(36rem, calc(100vw - 32px));
-  max-height: calc(100vh - 64px);
-  padding: 0;
-  border: 1px solid var(--line, #eee);
+@media (min-width: 1000px) {
+  .menu-list .menu-item-rating .rating-stars { color: var(--sand); }
 }
 
-.dish-dialog::backdrop {
-  background: var(--scrim, rgb(34 34 34 / 0.5));
+.dish-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 380ms var(--ease-out), opacity 240ms ease, visibility 0s 380ms;
 }
+
+.dish-detail.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 430ms var(--ease-out), opacity 320ms ease 70ms;
+}
+
+.dish-detail-inner { min-height: 0; overflow: clip; }
 
 .dish-card {
-  position: relative;
-  padding: 24px;
+  margin-top: .8rem;
+  padding: clamp(1rem, 2.6vw, 1.75rem);
+  border: 1px solid var(--line, #eee);
+  border-top-color: var(--gold);
+  background: var(--dining-grain), var(--dining-paper), var(--dining-ivory);
+  color: var(--ink);
 }
 
-.dish-card h2 {
-  margin: 8px 0 0;
-}
+.menu-list .dish-card .muted { color: var(--muted); }
+.dish-card :is(a, button, select) { scroll-margin-block-start: calc(var(--menu-reading-top) + .5rem); }
+
+.dish-price { color: var(--wine); font-weight: 650; }
+.dish-actions { margin-block: .75rem 1rem; }
+.dish-action-buttons { display: flex; gap: .5rem; flex-wrap: wrap; }
+.dish-action-buttons button { width: auto; margin: 0; min-height: 44px; }
+.dish-actions [role="status"]:empty { display: none; }
+.dish-actions .order-context-retry { margin-block: .25rem; }
 
 .dish-card h3 {
   margin: 20px 0 8px;
   font-size: 1rem;
 }
 
-.dish-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: auto;
-  margin: 0;
-  padding: 2px 10px;
-  font-size: 1.4rem;
-  line-height: 1;
-  background: transparent;
-  color: inherit;
-  border: none;
-  cursor: pointer;
-}
-
 .dish-photo {
   width: 100%;
   max-height: 240px;
+  aspect-ratio: 3 / 2;
   object-fit: cover;
 }
 
@@ -127,14 +128,14 @@
 }
 
 .review-date {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .review-btn {
   width: auto;
   margin: 0 0 0 8px;
   padding: 2px 10px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
 }
 
 .review-form {
@@ -171,7 +172,7 @@
 .review-done {
   margin-left: 8px;
   color: var(--ok, #6b7c3d);
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-table [data-toggle] {
@@ -182,6 +183,7 @@
 
 .dish-reviews-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -196,7 +198,7 @@
   width: auto;
   margin: 0;
   padding: 4px 8px;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
 }
 
 .star-summary {
@@ -232,7 +234,7 @@
   grid-template-columns: 2.5em 1fr 2em;
   align-items: center;
   gap: 8px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
 }
 
 .star-row-count {
@@ -262,7 +264,7 @@
   padding: 8px 12px;
   border-left: 3px solid var(--wine, #5c0a14);
   background: rgb(0 0 0 / 0.03);
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 }
 
 .review-reply p {
@@ -287,7 +289,7 @@
 
 .review-inline-error {
   margin-left: 8px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
 }
 
 .review-actions {
@@ -304,4 +306,8 @@
 
 .reply-form label {
   display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-detail, .dish-detail.is-open, .menu-item-name::after { transition: none; }
 }

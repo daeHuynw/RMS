@@ -32,7 +32,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: var(--font-size-base);
   color: #334155;
 }
 
@@ -40,7 +40,7 @@
   min-width: 10rem;
   margin: 0;
   padding: 6px 10px;
-  font-size: 0.9rem;
+  font-size: var(--font-size-base);
 }
 
 .table-legend {
@@ -50,7 +50,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
   color: #64748b;
 }
 
@@ -85,18 +85,18 @@
 
 .table-card h2 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.42rem;
   font-variant-numeric: tabular-nums;
 }
 
 .table-card .muted {
   margin-top: 4px;
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
 }
 
 .table-timer {
   margin: 10px 0 0;
-  font-size: 1.05rem;
+  font-size: var(--font-size-md);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
@@ -104,7 +104,7 @@
 
 .table-status-line {
   margin: 10px 0 0;
-  font-size: 0.95rem;
+  font-size: var(--font-size-base);
   font-weight: 600;
   color: #166534;
 }
@@ -167,7 +167,7 @@
   width: auto;
   margin-top: 0;
   padding: 6px 10px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-xs);
 }
 
 .table-card.is-occupied .table-actions .btn-secondary,

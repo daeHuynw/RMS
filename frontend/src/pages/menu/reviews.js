@@ -1,7 +1,7 @@
 import { api } from '../../api.js'
 import { apiFeedback } from '../../feedback.js'
 import { copy, showCopy } from '../../localize.js'
-import { menuEnglish } from '../../menu-copy.js'
+import { dishDescription, menuEnglish } from '../../menu-copy.js'
 import { dateTimeCopy, escapeHtml, moneyCopy } from '../../utils.js'
 
 export function starsText(value) {
@@ -25,23 +25,8 @@ export async function loadRatings() {
     const rows = await api('/menu/ratings', { anonymous: true })
     return new Map(rows.map((r) => [r.menuItemId, r]))
   } catch {
-    return new Map()
+    return null
   }
-}
-
-function ensureDialog() {
-  let dialog = document.getElementById('dish-dialog')
-  if (dialog) return dialog
-  dialog = document.createElement('dialog')
-  dialog.id = 'dish-dialog'
-  dialog.className = 'dish-dialog'
-  document.body.append(dialog)
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog || event.target.closest?.('[data-close]')) {
-      dialog.close()
-    }
-  })
-  return dialog
 }
 
 export const PAGE_SIZE = 5
@@ -90,20 +75,17 @@ export function distributionHtml(detail) {
     </div>`
 }
 
-export async function openDishDialog(item, rating) {
-  const dialog = ensureDialog()
+export function mountDishDetail(container, item, rating, actions, { signal, beforeResize }) {
   const img = item.imageUrl
     ? `<img class="dish-photo" src="${escapeHtml(item.imageUrl)}" alt="" />`
     : ''
-  dialog.innerHTML = `
-    <article class="dish-card">
-      <button type="button" class="dish-close" data-close aria-label="Đóng" data-en-label="Close">×</button>
+  container.innerHTML = `
+    <div class="dish-card">
       ${img}
-      <h2>${copy(item.name, menuEnglish(item.name))}</h2>
       <p class="muted">${copy(item.categoryName || '', menuEnglish(item.categoryName))}</p>
-      <p>${copy(item.description || '', menuEnglish(item.description))}</p>
-      <p class="price">${moneyCopy(item.price)}</p>
-      <div class="dish-rating">${ratingBadge(rating)}</div>
+      ${item.description?.trim() ? `<p class="dish-description">${copy(...dishDescription(item, true))}</p>` : ''}
+      <p class="price dish-price">${moneyCopy(item.price)}</p>
+      <div class="dish-rating">${rating ? ratingBadge(rating) : ''}</div>
       <div class="dish-reviews-head">
         <h3>${copy('Đánh giá của khách', 'Guest reviews')}</h3>
         <select class="dish-review-sort" aria-label="Sắp xếp đánh giá" data-en-label="Sort reviews" hidden>
@@ -115,14 +97,19 @@ export async function openDishDialog(item, rating) {
       <div class="dish-distribution"></div>
       <div class="dish-reviews"><p class="muted">${copy('Đang tải…', 'Loading…')}</p></div>
       <button type="button" class="btn-secondary dish-more" data-en="Show more" hidden>Xem thêm</button>
-    </article>
+    </div>
   `
-  dialog.showModal()
+  container.querySelector('.dish-price').after(actions)
+  container.querySelector('.dish-photo')?.addEventListener('error', (event) => {
+    beforeResize()
+    event.target.hidden = true
+  }, { once: true, signal })
 
-  const distributionEl = dialog.querySelector('.dish-distribution')
-  const box = dialog.querySelector('.dish-reviews')
-  const sortEl = dialog.querySelector('.dish-review-sort')
-  const moreBtn = dialog.querySelector('.dish-more')
+  const ratingEl = container.querySelector('.dish-rating')
+  const distributionEl = container.querySelector('.dish-distribution')
+  const box = container.querySelector('.dish-reviews')
+  const sortEl = container.querySelector('.dish-review-sort')
+  const moreBtn = container.querySelector('.dish-more')
   let page = 0
   let request = 0
 
@@ -138,9 +125,10 @@ export async function openDishDialog(item, rating) {
     try {
       const result = await api(
         `/menu/items/${item.id}/reviews?sort=${sortEl.value}&page=${page}&size=${PAGE_SIZE}`,
-        { anonymous: true },
+        { anonymous: true, signal },
       )
-      if (mine !== request || !dialog.open) return
+      if (mine !== request || signal.aborted) return
+      beforeResize()
       if (reset) box.innerHTML = ''
       if (!result.total) {
         box.innerHTML = `<p class="muted">${copy('Chưa có đánh giá nào cho món này.', 'No reviews for this dish yet.')}</p>`
@@ -151,21 +139,25 @@ export async function openDishDialog(item, rating) {
       moreBtn.hidden = !result.hasMore
       page += 1
     } catch (err) {
-      if (mine !== request) return
+      if (mine !== request || signal.aborted) return
+      beforeResize()
       if (reset) box.innerHTML = ''
       showError(err)
     } finally {
-      moreBtn.disabled = false
+      if (mine === request) moreBtn.disabled = false
     }
   }
 
-  sortEl.addEventListener('change', () => void loadPage(true))
-  moreBtn.addEventListener('click', () => void loadPage(false))
+  sortEl.addEventListener('change', () => void loadPage(true), { signal })
+  moreBtn.addEventListener('click', () => void loadPage(false), { signal })
 
-  api(`/menu/items/${item.id}/rating`, { anonymous: true })
+  api(`/menu/items/${item.id}/rating`, { anonymous: true, signal })
     .then((detail) => {
+      if (signal.aborted) return
+      beforeResize()
+      ratingEl.innerHTML = ratingBadge(detail)
       if (detail.count) distributionEl.innerHTML = distributionHtml(detail)
     })
     .catch(() => {})
-  await loadPage(true)
+  void loadPage(true)
 }

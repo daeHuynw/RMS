@@ -1,6 +1,7 @@
 import { api } from '../../api.js'
 import { apiFeedback } from '../../feedback.js'
 import { copy, showCopy } from '../../localize.js'
+import { menuEnglish } from '../../menu-copy.js'
 import { escapeHtml } from '../../utils.js'
 import { starsText } from '../menu/reviews.js'
 
@@ -53,9 +54,10 @@ function formHtml(name, review) {
   const title = review ? copy('Sửa đánh giá', 'Edit review') : copy('Đánh giá', 'Review')
   return `
     <form class="review-form">
-      <strong>${title} «${escapeHtml(name)}»</strong>
+      <strong>${title} «${copy(name, menuEnglish(name))}»</strong>
       <div class="star-picker" role="group" aria-label="Số sao" data-en-label="Stars">${stars}</div>
-      <textarea maxlength="1000" rows="3" placeholder="Cảm nhận của bạn (không bắt buộc)"
+      <textarea maxlength="1000" rows="3" aria-label="Cảm nhận của bạn" data-en-label="Your thoughts"
+        placeholder="Cảm nhận của bạn (không bắt buộc)"
         data-en-placeholder="Your thoughts (optional)">${escapeHtml(review?.comment || '')}</textarea>
       <p class="error" role="alert" hidden></p>
       <div class="admin-actions">

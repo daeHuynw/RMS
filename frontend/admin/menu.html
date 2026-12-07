@@ -60,7 +60,11 @@
           </div>
 
           <div class="admin-panel">
-            <h2 id="table-heading" data-en="Dish list">Danh sách món</h2>
+            <div class="admin-actions">
+              <h2 id="table-heading" data-en="Dish list">Danh sách món</h2>
+              <button type="button" id="import-menu" class="btn-secondary" data-en="Import the RMS menu" disabled>Nhập thực đơn RMS</button>
+            </div>
+            <p id="import-status" class="muted" role="status"></p>
             <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
             <div class="admin-table-scroll" role="region" aria-labelledby="table-heading" tabindex="0">
               <table class="admin-table" id="item-table" hidden>

@@ -27,20 +27,12 @@ async function openPage(width, options = {}) {
   await page.addInitScript(() => {
     window.diningAnimations = []
     window.introAnimations = []
-    window.menuHeadingAnimations = []
     document.addEventListener('animationstart', ({ animationName, target }) => {
       if (animationName === 'dining-fade') window.diningAnimations.push(target.className)
       if (target.closest('#experience') && ['char-in', 'home-rise'].includes(animationName)) {
         window.introAnimations.push(animationName)
       }
     })
-    const animate = Element.prototype.animate
-    Element.prototype.animate = function (keyframes, options) {
-      if (this.matches('.menu-section > h2') && Array.isArray(keyframes) && keyframes[0]?.transform) {
-        window.menuHeadingAnimations.push(this.id)
-      }
-      return animate.call(this, keyframes, options)
-    }
   })
   return page
 }
@@ -145,27 +137,38 @@ try {
     await assertHeading(page, 'h1.is-in')
     const filter = page.locator('#menu-filters button').nth(1)
     await filter.click()
+    await page.locator('.menu-scene[data-scene="1"]').waitFor()
     const duration = await page.locator('.menu-scene').last().evaluate((scene) =>
       scene.getAnimations()[0]?.effect.getTiming().duration)
     assert.equal(duration, 1000)
     const filters = page.locator('#menu-filters button')
-    for (const index of [2, 1, 1]) {
+    for (const index of [2, 0, 0]) {
       await filters.nth(index).click()
       await page.waitForFunction((index) => {
-        const section = document.querySelector(`#menu-category-${index}`)
-        const nested = matchMedia('(min-width: 1000px) and (min-height: 521px)').matches
-        const root = nested ? document.querySelector('#menu-scrollport') : document.scrollingElement
-        const top = nested ? root.getBoundingClientRect().top : 0
-        const target = Math.max(0, Math.min(root.scrollHeight - root.clientHeight,
-          root.scrollTop + section.getBoundingClientRect().top - top - parseFloat(getComputedStyle(section).scrollMarginTop)))
-        return Math.abs(root.scrollTop - target) <= 2
+        const section = document.querySelector(`#menu-category-${index + 1}`)
+        return section.classList.contains('is-current')
+          && Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)) <= 2
       }, index)
-      await page.waitForFunction((index) => window.menuHeadingAnimations.includes(`menu-category-${index}-title`), index)
       await page.waitForFunction(() => document.querySelectorAll('.menu-scene').length === 1)
+      const course = page.locator('.menu-section.is-current')
+      const stage = page.locator('#menu-stage')
+      const heading = course.locator('h2')
+      const start = await heading.boundingBox()
+      const art = await stage.boundingBox()
+      await page.mouse.move(Math.round(art.x + art.width / 2), Math.round(art.y + art.height / 2))
+      for (let notch = 0; notch < 3; notch++) {
+        const before = await page.evaluate(() => scrollY)
+        await page.mouse.wheel(0, 120)
+        await page.waitForFunction((y) => scrollY >= y + 119, before)
+        assert.equal(await course.getAttribute('id'), `menu-category-${index + 1}`)
+        assert(Math.abs((await heading.boundingBox()).y - start.y) <= 2)
+        assert(Math.abs((await stage.boundingBox()).y - art.y) <= 2)
+      }
     }
-    assert.deepEqual(await page.evaluate(() => window.menuHeadingAnimations.slice().sort()), [
-      'menu-category-1-title', 'menu-category-2-title',
-    ])
+    await page.mouse.wheel(0, 120)
+    await page.locator('#menu-category-2.is-current').waitFor()
+    await page.mouse.wheel(0, -120)
+    await page.locator('#menu-category-1.is-current').waitFor()
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.waitForFunction(() => document.querySelector('#menu-list').getAnimations({ subtree: true }).length === 0)
     await page.waitForFunction(() => document.querySelectorAll('.menu-scene').length === 1)
@@ -251,19 +254,35 @@ try {
     return route.fulfill({ json: { orderNumber: 'MOTION-QA', totalAmount: 65000 } })
   })
   await menu.route('**/api/v1/menu', (route) => route.fulfill({ json: {
-    categories: [...catalog.categories, { id: 3, name: 'Đồ uống', description: 'Nước và trà' }],
+    categories: [...catalog.categories, { id: 3, name: 'Đồ uống' }, { id: 4, name: 'Món theo mùa' }],
     items: ['first', 'second', 'missing'].map((file, index) => ({
       id: index + 1, categoryId: index + 1, name: ['Gỏi cuốn', 'Cơm gà', 'Món mới'][index], price: 65000,
       description: ['Tôm thịt', 'Cơm gà hội an', 'Mô tả mới'][index],
       imageUrl: `/motion-fixture/${file}.png`,
-    })),
+    })).concat({ id: 4, categoryId: 4, name: 'Bánh theo mùa', description: 'Món mới của bếp', price: 65000 }),
   } }))
 
+  const releaseRatings = Promise.withResolvers()
+  await menu.route('**/api/v1/menu/ratings', async (route) => {
+    await releaseRatings.promise
+    await route.fulfill({ json: [{ menuItemId: 2, average: 4.5, count: 2 }] })
+  })
+
   await menu.goto(url('/menu.html'))
+  const search = menu.locator('#menu-search')
+  await menu.locator('#menu-search-toggle').click()
+  assert.deepEqual(await menu.locator('#menu-list .menu-item:visible h3').allTextContents(), ['Cơm gà'])
+  await search.fill('goi cuon')
+  assert.deepEqual(await menu.locator('.menu-item:visible h3').allTextContents(), ['Gỏi cuốn'])
+  await search.clear()
+  assert.equal(await menu.locator('.menu-item-rating:visible').count(), 0)
+  releaseRatings.resolve()
+  await menu.locator('.menu-item-rating .rating-num').waitFor()
+
   const filters = menu.locator('#menu-filters button')
   const stage = menu.locator('#menu-stage')
   const webglCanvas = stage.locator('.menu-transition')
-  await stage.locator('.menu-scene canvas').waitFor()
+  await stage.locator('.menu-scene img').waitFor()
   const masks = await stage.evaluate((element) => ({
     stickyMask: getComputedStyle(element).maskImage,
     visualMask: getComputedStyle(element.querySelector('.menu-stage-visual')).maskImage,
@@ -278,23 +297,24 @@ try {
   await menu.waitForFunction(() => performance.getEntriesByType('resource')
     .some((entry) => entry.name.endsWith('/motion-fixture/second.png')))
   await filters.nth(1).press('ArrowRight')
-  await webglCanvas.waitFor()
+  await menu.waitForFunction(() => document.querySelector('#menu-filters button:focus')?.ariaPressed === 'true')
   assert.equal(await menu.locator('#menu-filters button:focus').getAttribute('aria-pressed'), 'true')
   await menu.evaluate(() => {
     const buttons = document.querySelectorAll('#menu-filters button')
-    buttons[3].click()
     buttons[1].click()
-    buttons[3].click()
+    buttons[0].click()
+    buttons[2].click()
   })
+  await menu.waitForFunction(() => document.querySelector('#menu-filters button:last-child').ariaPressed === 'true')
   await menu.waitForFunction(() => document.querySelectorAll('#menu-stage .menu-scene').length === 1)
   assert.equal(await stage.locator('img').count(), 0)
-  assert.equal(await filters.nth(3).getAttribute('aria-pressed'), 'true')
-  assert.deepEqual(await menu.locator('#menu-list h3').allTextContents(), ['Gỏi cuốn', 'Cơm gà', 'Món mới'])
+  assert.equal(await filters.nth(2).getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await menu.locator('#menu-list .is-current .menu-item h3').allTextContents(), ['Món mới'])
   await menu.evaluate(() => document.querySelector('#menu-category-1').scrollIntoView({ block: 'start', behavior: 'instant' }))
-  await menu.waitForFunction(() => document.querySelector('#menu-filters button:nth-child(2)').ariaPressed === 'true')
-  assert.equal(await stage.locator('.menu-scene').last().getAttribute('data-scene'), '1')
+  await menu.waitForFunction(() => document.querySelector('#menu-filters button:first-child').ariaPressed === 'true')
+  assert.equal(await stage.locator('.menu-scene').last().getAttribute('data-scene'), '0')
 
-  await filters.nth(2).click()
+  await filters.nth(1).click()
   await menu.waitForFunction(() => {
     const section = document.querySelector('#menu-category-2')
     return Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)) <= 2
@@ -309,26 +329,36 @@ try {
   await touch('touchStart', Math.round(stageBox.x + stageBox.width - 20))
   for (const dx of [65, 110, 155]) await touch('touchMove', Math.round(stageBox.x + stageBox.width - dx))
   await touch('touchEnd')
-  assert.equal(await filters.nth(3).getAttribute('aria-pressed'), 'true')
+  await menu.waitForFunction(() => document.querySelector('#menu-filters button:last-child').ariaPressed === 'true')
   assert.equal(await menu.evaluate(() => document.documentElement.scrollWidth), 320)
 
   await menu.emulateMedia({ reducedMotion: 'reduce' })
-  await filters.nth(2).click()
+  await filters.first().click()
+  await menu.locator('#menu-category-1.is-current').waitFor()
   assert.equal(await stage.locator('.menu-scene').count(), 1)
   assert.equal(await webglCanvas.isVisible(), false)
   await menu.locator('[data-language="en"]').click()
-  assert.deepEqual(await filters.allTextContents(), ['All', 'Starters', 'Main Courses', 'Beverages'])
-  assert.equal(await filters.nth(2).getAttribute('title'), 'Main Courses')
-  assert.deepEqual(await menu.locator('#menu-list h2').allTextContents(), ['Starters', 'Main Courses', 'Beverages'])
-  assert.deepEqual(await menu.locator('.menu-category-description').allTextContents(), ['First courses', 'Savory main dishes', 'Water and tea'])
-  assert.deepEqual(await menu.locator('#menu-list h3').allTextContents(), ['Fresh Spring Rolls', 'Chicken Rice', 'Món mới'])
-  assert.deepEqual(await menu.locator('.menu-item-body > p').allTextContents(), ['Shrimp and meat filling', 'Hội An chicken rice', 'Mô tả mới'])
-  await menu.locator('[data-cart="2"]').click()
+  assert.deepEqual(await filters.allTextContents(), ['Main Courses', 'Starters', 'Beverages'])
+  assert.equal(await filters.first().getAttribute('title'), 'Main Courses')
+  assert.deepEqual(await menu.locator('#menu-list h2').allTextContents(), ['Main Courses', 'Starters', 'Beverages'])
+  assert.deepEqual(await menu.locator('#menu-list h3').allTextContents(), ['Chicken Rice', 'Fresh Spring Rolls', 'Món mới'])
+  assert.equal(await menu.locator('#menu-list .price').count(), 0)
+  await search.fill('banh theo mua')
+  assert.deepEqual(await menu.locator('.menu-item:visible h3').allTextContents(), ['Bánh theo mùa'])
+  await search.fill('chicken rice')
+  assert.deepEqual(await menu.locator('.menu-item:visible h3').allTextContents(), ['Chicken Rice'])
+  await menu.locator('#menu-results [data-detail="2"]').click()
+  const detail = menu.locator('#menu-results .dish-detail.is-open')
+  await detail.locator('.dish-price').waitFor()
+  assert.match(await detail.locator('.dish-price').innerText(), /65,000/)
+  await detail.getByRole('heading', { name: 'Guest reviews' }).waitFor()
+  await detail.locator('[data-cart]').click()
   await menu.getByRole('status').filter({ hasText: 'Added “Chicken Rice”' }).waitFor()
   assert.equal(await menu.evaluate(() => JSON.parse(localStorage.getItem('rmsCart'))[0].name), 'Cơm gà')
-  await menu.locator('[data-order="2"]').click()
+  await detail.locator('[data-order]').click()
   await menu.getByRole('status').filter({ hasText: 'MOTION-QA' }).waitFor()
   assert.deepEqual(orderRequests, [[{ menuItemId: 2, quantity: 1 }]])
+  await menu.keyboard.press('Escape')
   await menu.locator('#app-nav-cart').click()
   await menu.waitForURL(url('/cart.html'))
   await menu.getByText('Chicken Rice', { exact: true }).waitFor()
@@ -431,7 +461,7 @@ try {
     await slowAccount.locator('#menu-retry').click()
     await slowAccount.locator('#menu-filters button').last().waitFor()
     assert.equal(await slowAccount.locator('.app-nav-brand').count(), 0)
-    assert.equal(await slowAccount.locator('#menu-stage').evaluate((stage) => getComputedStyle(stage).position), 'relative')
+    assert.equal(await slowAccount.locator('#menu-stage').evaluate((stage) => getComputedStyle(stage).position), 'sticky')
   } finally {
     accountResponse.resolve()
   }

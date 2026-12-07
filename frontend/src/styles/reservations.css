@@ -70,7 +70,7 @@
 .dining-reservation-page .admin-header h1 {
   color: inherit;
   line-height: 1.12;
-  font-size: clamp(2.7rem, 7vw, 5.5rem);
+  font-size: clamp(2.85rem, 7.35vw, 5.75rem);
 }
 
 .dining-reservation-page .admin-header .muted { color: #ead6c6; }

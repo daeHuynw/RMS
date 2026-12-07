@@ -269,6 +269,7 @@ button:disabled {
 
 .app-nav-toggle { display: none; }
 .app-nav-sound {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex: 0 0 44px;
@@ -283,8 +284,20 @@ button:disabled {
 .app-nav-sound:hover { color: var(--wine); background: transparent; }
 .app-nav-sound[aria-disabled="true"] { opacity: .57; cursor: default; }
 .app-nav-sound[aria-pressed="false"] .sound-waves,
-.app-nav-sound:is([aria-pressed="true"], [data-sound="resume"]) .sound-cross,
-.app-nav-sound:not([data-sound="resume"]) .sound-resume { display: none; }
+.app-nav-sound:is([aria-pressed="true"], [data-sound="resume"], [data-sound="blocked"]) .sound-cross,
+.app-nav-sound:not(:is([data-sound="resume"], [data-sound="blocked"])) .sound-resume { display: none; }
+.sound-label {
+  position: absolute;
+  inset: calc(100% + .4rem) 0 auto auto;
+  padding: .35rem .55rem;
+  border: 1px solid var(--sand-2);
+  background: var(--dining-ivory);
+  color: var(--wine);
+  font: 600 var(--font-size-xs)/1.25 var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
 .app-nav-panel { display: contents; }
 .app-nav.is-scrolled { box-shadow: 0 6px 24px rgb(34 34 34 / 0.06); }
 html.nav-locked { overflow: hidden; }

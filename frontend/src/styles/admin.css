@@ -42,12 +42,12 @@ body:not(.customer-theme) .admin-table :is(th, td) { border-color: var(--line); 
 }
 
 .dash-card strong {
-  font-size: 1.15rem;
+  font-size: 1.22rem;
 }
 
 .dash-card span,
 .role-box {
-  font-size: 0.85rem;
+  font-size: var(--font-size-sm);
   color: #475569;
 }
 
@@ -89,7 +89,7 @@ body:not(.customer-theme) .admin-table :is(th, td) { border-color: var(--line); 
 
 .dash-axis {
   fill: #64748b;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .dash-bar {
@@ -124,7 +124,7 @@ body:not(.customer-theme) .admin-table :is(th, td) { border-color: var(--line); 
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 }
 
 .admin-nav a {
@@ -150,7 +150,7 @@ body:not(.customer-theme) .admin-table :is(th, td) { border-color: var(--line); 
 
 .admin-panel h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.16rem;
 }
 
 .admin-table-scroll {
@@ -165,7 +165,7 @@ body:not(.customer-theme) .admin-table :is(th, td) { border-color: var(--line); 
   width: 100%;
   border-collapse: collapse;
   margin-top: 12px;
-  font-size: 0.9rem;
+  font-size: var(--font-size-base);
 }
 
 .admin-table th,
@@ -192,7 +192,7 @@ body:not(.customer-theme) .admin-table :is(th, td) { border-color: var(--line); 
   width: auto;
   margin-top: 0;
   padding: 6px 10px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-sm);
 }
 
 .btn-secondary {
@@ -222,7 +222,7 @@ body:not(.customer-theme) .admin-table :is(th, td) { border-color: var(--line); 
   border-radius: 6px;
   border: 1px dashed #cbd5e1;
   color: #94a3b8;
-  font-size: 0.7rem;
+  font-size: var(--font-size-xs);
 }
 
 select,
@@ -244,14 +244,14 @@ textarea {
 .ok {
   margin-top: 12px;
   color: #15803d;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
 }
 
 .badge {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   background: #e2e8f0;
 }
 

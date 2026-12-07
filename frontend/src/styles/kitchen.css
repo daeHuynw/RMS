@@ -17,7 +17,7 @@
 
 .ticket-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 14px;
   margin-top: 20px;
 }
@@ -48,6 +48,7 @@
 
 .ticket-item {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 10px;
@@ -57,7 +58,7 @@
   width: auto;
   margin-top: 0;
   padding: 6px 10px;
-  font-size: 0.8rem;
+  font-size: var(--font-size-sm);
 }
 
 .ticket-item.status-PENDING {
