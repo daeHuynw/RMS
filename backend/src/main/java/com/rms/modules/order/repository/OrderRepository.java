@@ -6,14 +6,14 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface OrderRepository extends JpaRepository<Order, Long> {
+public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from Order o where o.id = :id")
@@ -36,14 +36,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("select o from Order o where o.status in :statuses order by o.createdAt desc, o.id desc")
     List<Order> findWithDetailsByStatusIn(@Param("statuses") Collection<OrderStatus> statuses);
 
-    /**
-     * Bước 1 của "N đơn mới nhất": chỉ lấy id, có LIMIT. Không gộp với bước 2 vì LIMIT đi cùng
-     * fetch join một tập (items) buộc Hibernate phân trang trong bộ nhớ.
-     */
-    @Query("select o.id from Order o order by o.createdAt desc, o.id desc")
-    List<Long> findRecentIds(Pageable pageable);
-
-    /** Bước 2: nạp đầy đủ đúng các đơn đó. */
+    /** Nạp đầy đủ (món, bàn, khách) cho một trang id — bước 2 của OrderQueryService.search. */
     @EntityGraph(attributePaths = {"items", "tableSession", "tableSession.table", "user"})
     @Query("select o from Order o where o.id in :ids order by o.createdAt desc, o.id desc")
     List<Order> findWithDetailsByIdIn(@Param("ids") Collection<Long> ids);

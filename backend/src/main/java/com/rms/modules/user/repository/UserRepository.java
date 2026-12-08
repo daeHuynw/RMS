@@ -2,15 +2,17 @@ package com.rms.modules.user.repository;
 
 import com.rms.modules.user.entity.User;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface UserRepository extends JpaRepository<User, Long> {
+public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
 
     @EntityGraph(attributePaths = "roles")
     Optional<User> findWithRolesById(Long id);
@@ -24,9 +26,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmailIgnoreCase(String email);
 
+    /** Bước 2 của AdminUserQueryService.search: nạp vai cho đúng một trang user. */
     @EntityGraph(attributePaths = "roles")
-    @Query("select u from User u order by u.email")
-    List<User> findAllWithRoles();
+    @Query("select u from User u where u.id in :ids")
+    List<User> findWithRolesByIdIn(@Param("ids") Collection<Long> ids);
 
     @EntityGraph(attributePaths = "roles")
     @Query("select u from User u where u.id = :id")

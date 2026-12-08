@@ -1,0 +1,107 @@
+/* Bộ lọc + phân trang dùng chung (src/list-controls.js): đơn, đặt bàn, người dùng, audit. */
+
+.list-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 10px 14px;
+  align-items: end;
+  margin: 16px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, #fffdf9);
+}
+
+.list-filters label {
+  margin-top: 0;
+}
+
+.list-filters :is(input, select) {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+}
+
+.list-filters .list-filters-search {
+  grid-column: span 2;
+}
+
+.list-filters-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.list-filters-actions button {
+  width: auto;
+  margin-top: 0;
+  padding: 9px 14px;
+}
+
+.list-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin-top: 14px;
+}
+
+.list-pager[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.list-pager-summary {
+  margin: 0;
+}
+
+.list-pager-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.list-pager-size select {
+  width: auto;
+  margin: 0;
+  padding: 6px 8px;
+}
+
+.list-pager-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.list-pager-nav button {
+  width: auto;
+  min-height: 40px; /* đủ lớn để chạm trên điện thoại */
+  margin-top: 0;
+  padding: 8px 14px;
+}
+
+.list-results mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: #f6e3a1;
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .list-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .list-filters .list-filters-search {
+    grid-column: 1 / -1;
+  }
+
+  .list-pager {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .list-pager-nav {
+    justify-content: space-between;
+  }
+}

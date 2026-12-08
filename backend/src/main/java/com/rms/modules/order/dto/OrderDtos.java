@@ -93,6 +93,7 @@ public final class OrderDtos {
             String cancelReason,
             Instant createdAt,
             Long userId,
+            String customerName,
             Long tableSessionId,
             String tableCode,
             List<ItemResponse> items) {
@@ -112,6 +113,7 @@ public final class OrderDtos {
                     order.getCancelReason(),
                     order.getCreatedAt(),
                     order.getUser() == null ? null : order.getUser().getId(),
+                    order.getUser() == null ? null : order.getUser().getFullName(),
                     session == null ? null : session.getId(),
                     session == null || session.getTable() == null ? null : session.getTable().getTableCode(),
                     order.getItems().stream().map(ItemResponse::from).toList());

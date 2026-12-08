@@ -1,10 +1,15 @@
 package com.rms.modules.reservation.controller;
 
+import com.rms.common.PageResponse;
 import com.rms.modules.reservation.dto.ReservationDtos.Response;
+import com.rms.modules.reservation.dto.ReservationSearch;
+import com.rms.modules.reservation.service.ReservationQueryService;
 import com.rms.modules.reservation.service.ReservationService;
-import java.util.List;
 import org.springframework.security.core.Authentication;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,14 +21,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class StaffReservationController {
 
     private final ReservationService reservations;
+    private final ReservationQueryService queries;
 
-    public StaffReservationController(ReservationService reservations) {
+    public StaffReservationController(ReservationService reservations, ReservationQueryService queries) {
         this.reservations = reservations;
+        this.queries = queries;
     }
 
+    /** ?status=&from=&to=&area=&minGuests=&q=&page=&size=&sort=&dir= */
     @GetMapping
-    public List<Response> list() {
-        return reservations.listAll();
+    public PageResponse<Response> list(
+            @ParameterObject @ModelAttribute ReservationSearch filter,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "start") String sort,
+            @RequestParam(defaultValue = "desc") String dir) {
+        return queries.search(filter, PageResponse.request(page, size, sort, dir, ReservationQueryService.SORTS));
     }
 
     @PatchMapping("/{id}/confirm")

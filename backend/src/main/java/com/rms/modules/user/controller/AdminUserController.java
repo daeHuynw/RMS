@@ -1,14 +1,19 @@
 package com.rms.modules.user.controller;
 
+import com.rms.common.PageResponse;
 import com.rms.modules.user.dto.AdminUserDtos.Create;
 import com.rms.modules.user.dto.AdminUserDtos.Roles;
 import com.rms.modules.user.dto.AdminUserDtos.Status;
 import com.rms.modules.user.dto.AdminUserDtos.UserView;
+import com.rms.modules.user.dto.UserSearch;
+import com.rms.modules.user.service.AdminUserQueryService;
 import com.rms.modules.user.service.AdminUserService;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,14 +28,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminUserController {
 
     private final AdminUserService users;
+    private final AdminUserQueryService queries;
 
-    public AdminUserController(AdminUserService users) {
+    public AdminUserController(AdminUserService users, AdminUserQueryService queries) {
         this.users = users;
+        this.queries = queries;
     }
 
+    /** ?q=&role=&active=&from=&to=&page=&size=&sort=&dir= */
     @GetMapping
-    public List<UserView> list() {
-        return users.list();
+    public PageResponse<UserView> list(
+            @ParameterObject @ModelAttribute UserSearch filter,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "createdAt") String sort,
+            @RequestParam(defaultValue = "desc") String dir) {
+        return queries.search(filter, PageResponse.request(page, size, sort, dir, AdminUserQueryService.SORTS));
     }
 
     @PostMapping

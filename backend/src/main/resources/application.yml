@@ -33,6 +33,15 @@ spring:
       max-file-size: 2MB
       max-request-size: 2MB
 
+springdoc:
+  # Tài liệu API (/swagger-ui.html, /v3/api-docs). Tắt bằng RMS_API_DOCS_ENABLED=false nếu không muốn công khai.
+  api-docs:
+    enabled: ${RMS_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${RMS_API_DOCS_ENABLED:true}
+    operations-sorter: alpha
+    tags-sorter: alpha
+
 rms:
   # Múi giờ nhà hàng: dashboard cắt ngày và tính giờ cao điểm theo vùng này (DB vẫn lưu UTC).
   time-zone: ${RMS_TIME_ZONE:Asia/Ho_Chi_Minh}

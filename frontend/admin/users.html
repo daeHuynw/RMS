@@ -6,6 +6,7 @@
     <title data-en="Admin · Users — RMS">Quản trị · Người dùng — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
+    <link rel="stylesheet" href="/src/styles/list-controls.css" />
   </head>
   <body>
     <main class="page admin-page">
@@ -42,8 +43,43 @@
           </div>
           <div class="admin-panel">
             <h2 data-en="List">Danh sách</h2>
+            <form id="user-filters" class="list-filters" role="search" aria-label="Lọc người dùng" data-en-label="Filter users">
+              <label class="list-filters-search"><span data-en="Search">Tìm kiếm</span>
+                <input name="q" type="search" maxlength="80" placeholder="Họ tên, email, SĐT…" data-en-placeholder="Name, email, phone…" />
+              </label>
+              <label><span data-en="Role">Vai trò</span>
+                <select name="role">
+                  <option value="" data-en="All roles">Mọi vai trò</option>
+                  <option value="CUSTOMER" data-en="Customer">Khách hàng</option>
+                  <option value="STAFF" data-en="Staff">Nhân viên</option>
+                  <option value="KITCHEN" data-en="Kitchen">Bếp</option>
+                  <option value="ADMIN" data-en="Admin">Quản trị</option>
+                </select>
+              </label>
+              <label><span data-en="Status">Trạng thái</span>
+                <select name="active">
+                  <option value="" data-en="All">Tất cả</option>
+                  <option value="true" data-en="Active">Đang hoạt động</option>
+                  <option value="false" data-en="Locked">Đã khoá</option>
+                </select>
+              </label>
+              <label><span data-en="Joined from">Tạo từ ngày</span><input name="from" type="date" /></label>
+              <label><span data-en="Joined to">Đến ngày</span><input name="to" type="date" /></label>
+              <label><span data-en="Sort by">Sắp xếp</span>
+                <select name="order">
+                  <option value="createdAt,desc" data-en="Newest accounts">Tài khoản mới nhất</option>
+                  <option value="createdAt,asc" data-en="Oldest accounts">Tài khoản cũ nhất</option>
+                  <option value="name,asc" data-en="Name A–Z">Tên A–Z</option>
+                  <option value="email,asc" data-en="Email A–Z">Email A–Z</option>
+                </select>
+              </label>
+              <div class="list-filters-actions">
+                <button type="reset" class="btn-secondary" data-en="Clear">Xoá lọc</button>
+              </div>
+            </form>
             <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
-            <div id="user-list"></div>
+            <div id="user-list" class="list-results"></div>
+            <nav id="user-pager" class="list-pager" aria-label="Phân trang" data-en-label="Pagination"></nav>
           </div>
         </div>
       </section>

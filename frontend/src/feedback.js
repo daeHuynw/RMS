@@ -80,11 +80,11 @@ const businessErrors = {
   // Đánh giá món
   ALREADY_REVIEWED: ['Bạn đã đánh giá món này trong đơn này rồi.', 'You have already reviewed this dish for this order.'],
   REVIEW_NOT_ALLOWED: ['Chỉ đánh giá được món trong đơn đã thanh toán của bạn.', 'You can only review dishes from your own paid orders.'],
-  INVALID_PAGE: ['Trang đánh giá không hợp lệ.', 'The review page is not valid.'],
+  INVALID_PAGE: ['Số trang hoặc số dòng mỗi trang không hợp lệ (chỉ 10, 20, 50 hoặc 100).', 'The page or page size is not valid (10, 20, 50 or 100 only).'],
   INVALID_SORT: ['Cách sắp xếp không hợp lệ.', 'The sort option is not valid.'],
 
-  // Báo cáo
-  INVALID_RANGE: ['Khoảng ngày không hợp lệ: cần chọn đủ "Từ" và "Đến", và "Đến" không trước "Từ".', 'The date range is invalid: choose both dates, and the end must not be before the start.'],
+  // Báo cáo và bộ lọc danh sách
+  INVALID_RANGE: ['Khoảng lọc không hợp lệ: giá trị "Đến" không được nhỏ hơn "Từ" (báo cáo cần chọn đủ hai ngày).', 'The range is invalid: "to" must not be below "from" (reports need both dates).'],
   INVALID_LIMIT: ['Số dòng hiển thị phải từ 1 đến 100.', 'The number of rows must be between 1 and 100.'],
 }
 

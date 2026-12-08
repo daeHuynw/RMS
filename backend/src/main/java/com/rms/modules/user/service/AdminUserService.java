@@ -39,11 +39,6 @@ public class AdminUserService {
         this.audit = audit;
     }
 
-    @Transactional(readOnly = true)
-    public List<UserView> list() {
-        return users.findAllWithRoles().stream().map(AdminUserService::view).toList();
-    }
-
     @Transactional
     public UserView create(Create request) {
         validatePassword(request.password());
@@ -119,14 +114,15 @@ public class AdminUserService {
         return user.getRoles().stream().anyMatch(role -> "ADMIN".equals(role.getName()));
     }
 
-    private static UserView view(User user) {
+    static UserView view(User user) {
         return new UserView(
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getPhone(),
                 user.isActive(),
-                user.getRoles().stream().map(Role::getName).sorted().toList());
+                user.getRoles().stream().map(Role::getName).sorted().toList(),
+                user.getCreatedAt());
     }
 
     private static void validatePassword(String password) {

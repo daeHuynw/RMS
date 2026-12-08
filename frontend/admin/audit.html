@@ -6,6 +6,7 @@
     <title data-en="Admin · Audit — RMS">Quản trị · Nhật ký — RMS</title>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
+    <link rel="stylesheet" href="/src/styles/list-controls.css" />
   </head>
   <body>
     <main class="page admin-page">
@@ -13,13 +14,58 @@
         <header class="admin-header">
           <div>
             <h1 id="audit-title" data-en="Audit log">Nhật ký hoạt động</h1>
-            <p class="muted" data-en="Most recent 100 events">100 sự kiện gần nhất</p>
+            <p class="muted" data-en="Who did what, and when">Ai đã làm gì, lúc nào</p>
           </div>
           <nav class="admin-nav" id="admin-nav"></nav>
         </header>
         <p id="error" class="error" hidden></p>
+        <form id="audit-filters" class="list-filters" role="search" aria-label="Lọc nhật ký" data-en-label="Filter the log">
+          <label class="list-filters-search"><span data-en="Search">Tìm kiếm</span>
+            <input name="q" type="search" maxlength="80" placeholder="Chi tiết, mã đối tượng…" data-en-placeholder="Details, target id…" />
+          </label>
+          <label><span data-en="Action">Thao tác</span>
+            <select name="action">
+              <option value="" data-en="All actions">Mọi thao tác</option>
+              <option value="SESSION_OPENED">SESSION_OPENED</option>
+              <option value="SESSION_CLOSED">SESSION_CLOSED</option>
+              <option value="TABLE_CREATED">TABLE_CREATED</option>
+              <option value="TABLE_UPDATED">TABLE_UPDATED</option>
+              <option value="TABLE_STATUS_CHANGED">TABLE_STATUS_CHANGED</option>
+              <option value="MENU_ITEM_CREATED">MENU_ITEM_CREATED</option>
+              <option value="MENU_ITEM_UPDATED">MENU_ITEM_UPDATED</option>
+              <option value="MENU_ITEM_STATUS_CHANGED">MENU_ITEM_STATUS_CHANGED</option>
+              <option value="CATEGORY_CREATED">CATEGORY_CREATED</option>
+              <option value="USER_CREATED">USER_CREATED</option>
+              <option value="REVIEW_HIDDEN">REVIEW_HIDDEN</option>
+              <option value="REVIEW_REPLIED">REVIEW_REPLIED</option>
+            </select>
+          </label>
+          <label><span data-en="Target">Đối tượng</span>
+            <select name="targetType">
+              <option value="" data-en="All targets">Mọi đối tượng</option>
+              <option value="TABLE_SESSION" data-en="Table session">Phiên bàn</option>
+              <option value="TABLE" data-en="Table">Bàn</option>
+              <option value="MENU_ITEM" data-en="Dish">Món</option>
+              <option value="CATEGORY" data-en="Category">Danh mục</option>
+              <option value="USER" data-en="User">Người dùng</option>
+              <option value="DISH_REVIEW" data-en="Review">Đánh giá</option>
+            </select>
+          </label>
+          <label><span data-en="From date">Từ ngày</span><input name="from" type="date" /></label>
+          <label><span data-en="To date">Đến ngày</span><input name="to" type="date" /></label>
+          <label><span data-en="Sort by">Sắp xếp</span>
+            <select name="order">
+              <option value="createdAt,desc" data-en="Newest first">Mới nhất</option>
+              <option value="createdAt,asc" data-en="Oldest first">Cũ nhất</option>
+              <option value="action,asc" data-en="Action A–Z">Thao tác A–Z</option>
+            </select>
+          </label>
+          <div class="list-filters-actions">
+            <button type="reset" class="btn-secondary" data-en="Clear">Xoá lọc</button>
+          </div>
+        </form>
         <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
-        <div class="admin-table-scroll" role="region" aria-labelledby="audit-title" tabindex="0">
+        <div class="admin-table-scroll list-results" role="region" aria-labelledby="audit-title" tabindex="0">
           <table class="admin-table" id="audit-table" hidden>
             <thead>
               <tr>
@@ -33,6 +79,7 @@
             <tbody id="audit-body"></tbody>
           </table>
         </div>
+        <nav id="audit-pager" class="list-pager" aria-label="Phân trang" data-en-label="Pagination"></nav>
       </section>
     </main>
     <script type="module" src="/src/pages/admin/audit.js"></script>

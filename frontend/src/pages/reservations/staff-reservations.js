@@ -5,6 +5,7 @@ import { api } from '../../api.js'
 import { requireStaff } from '../staff/requireStaff.js'
 import { mountAppNav } from '../../nav.js'
 import { escapeHtml, dateTimeCopy } from '../../utils.js'
+import { createListControls, highlight } from '../../list-controls.js'
 
 await mountAppNav()
 
@@ -41,16 +42,18 @@ function actionsFor(status, id) {
   return ''
 }
 
-async function load() {
-  const rows = await api('/staff/reservations')
+function render(page, query) {
   bodyEl.innerHTML = ''
-  for (const r of rows) {
+  if (!page.items.length) {
+    bodyEl.innerHTML = `<tr><td colspan="5" class="muted">${copy('Không có lượt đặt nào khớp bộ lọc.', 'No reservations match the filters.')}</td></tr>`
+  }
+  for (const r of page.items) {
     const tr = document.createElement('tr')
     tr.innerHTML = `
-      <td>${escapeHtml(r.tableCode)}</td>
+      <td>${highlight(r.tableCode, query)}</td>
       <td>
-        ${escapeHtml(r.guestName || '')}<br />
-        <span class="muted">${escapeHtml(r.guestPhone || '')} · ${r.guestCount} ${copy('khách', 'guests')}</span>
+        ${highlight(r.guestName || '', query)}<br />
+        <span class="muted">${highlight(r.guestPhone || '', query)} · ${r.guestCount} ${copy('khách', 'guests')}</span>
       </td>
       <td class="muted">${dateTimeCopy(r.start)}<br />→ ${dateTimeCopy(r.end)}</td>
       <td><span class="badge">${statusCopy(r.status)}</span></td>
@@ -62,6 +65,32 @@ async function load() {
   tableEl.hidden = false
 }
 
+const list = createListControls({
+  form: document.querySelector('#filters'),
+  pager: document.querySelector('#pager'),
+  storageKey: 'rms.filters.staff-reservations',
+  fetchPage: (params) => api(`/staff/reservations?${params}`),
+  render,
+  onError: (err) => {
+    loadingEl.hidden = true
+    flash(apiFeedback(err, ['Không tải được danh sách đặt bàn', 'Could not load reservations']), true)
+  },
+})
+
+async function loadAreas() {
+  const select = document.querySelector('#area-filter')
+  const saved = window.location.search || localStorage.getItem('rms.filters.staff-reservations') || ''
+  const wanted = new URLSearchParams(saved).get('area')
+  try {
+    const tables = await api('/staff/tables')
+    const areas = [...new Set(tables.map((t) => t.area).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'))
+    for (const area of areas) select.add(new Option(area, area))
+    if (wanted) select.value = wanted
+  } catch {
+    // Không có danh sách khu vực vẫn lọc được theo các tiêu chí khác.
+  }
+}
+
 bodyEl.addEventListener('click', async (event) => {
   const path = event.target.getAttribute?.('data-path')
   const method = event.target.getAttribute?.('data-method') || 'POST'
@@ -69,11 +98,12 @@ bodyEl.addEventListener('click', async (event) => {
   try {
     await api(path, { method, body: method === 'GET' ? undefined : '{}' })
     flash(["Đã cập nhật", "Changes saved"], false)
-    await load()
+    await list.reload()
   } catch (err) {
     flash(apiFeedback(err, ["Thao tác thất bại", "Could not complete the action"]), true)
   }
 })
 
 await requireStaff()
-await load()
+await loadAreas()
+await list.reload()

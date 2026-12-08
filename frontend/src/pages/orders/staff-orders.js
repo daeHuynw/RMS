@@ -4,6 +4,7 @@ import { api, apiBlob } from '../../api.js'
 import { requireStaff } from '../staff/requireStaff.js'
 import { mountAppNav } from '../../nav.js'
 import { escapeHtml, money, sendErrorText, sendIdempotent, moneyCopy, dateTimeCopy } from '../../utils.js'
+import { createListControls, highlight } from '../../list-controls.js'
 
 await mountAppNav()
 
@@ -116,15 +117,14 @@ function payBox(order) {
   `
 }
 
-async function loadOrders() {
-  const rows = await api('/staff/orders')
+function renderOrders(page, query) {
   listEl.innerHTML = ''
   loadingEl.hidden = true
-  if (!rows.length) {
-    listEl.innerHTML = '<p class="muted" data-en="No orders yet.">Chưa có đơn.</p>'
+  if (!page.items.length) {
+    listEl.innerHTML = `<p class="muted">${copy('Không có đơn nào khớp bộ lọc.', 'No orders match the filters.')}</p>`
     return
   }
-  for (const order of rows) {
+  for (const order of page.items) {
     const card = document.createElement('article')
     card.className = 'order-card'
     const next = NEXT[order.status]
@@ -136,10 +136,10 @@ async function loadOrders() {
       .join('')
     card.innerHTML = `
       <div class="order-card-head">
-        <strong>${escapeHtml(order.orderNumber)}</strong>
+        <strong>${highlight(order.orderNumber, query)}</strong>
         <span class="badge">${statusCopy(order.status)}</span>
       </div>
-      <p class="muted">${escapeHtml(order.tableCode || '—')} · ${dateTimeCopy(order.createdAt)} · ${moneyCopy(order.totalAmount)}</p>
+      <p class="muted">${escapeHtml(order.tableCode || '—')} · ${order.customerName ? `${highlight(order.customerName, query)} · ` : ''}${dateTimeCopy(order.createdAt)} · ${moneyCopy(order.totalAmount)}</p>
       <ul class="order-lines">${lines}</ul>
       <div class="admin-actions">
         ${next ? `<button type="button" data-status="${order.id}" data-next="${next}">${statusCopy(next)}</button>` : ''}
@@ -151,6 +151,23 @@ async function loadOrders() {
     `
     listEl.append(card)
   }
+}
+
+const orderList = createListControls({
+  form: document.querySelector('#order-filters'),
+  pager: document.querySelector('#order-pager'),
+  storageKey: 'rms.filters.staff-orders',
+  fetchPage: (params) => api(`/staff/orders?${params}`),
+  render: renderOrders,
+  onError: (err) => {
+    loadingEl.hidden = true
+    flash(sendErrorText(err, ['Không tải được danh sách đơn', 'Could not load orders']), true)
+  },
+})
+
+/** Tải lại trang đơn hiện tại (giữ bộ lọc và số trang) sau mỗi thao tác. */
+function loadOrders() {
+  return orderList.reload()
 }
 
 form.addEventListener('submit', async (event) => {

@@ -1,10 +1,11 @@
 import { statusCopy } from '../../status.js'
 import { apiFeedback } from '../../feedback.js'
-import { copy, showCopy } from '../../localize.js'
+import { copy, showCopy, translated } from '../../localize.js'
 import { api } from '../../api.js'
 import { requireAdmin } from './requireAdmin.js'
 import { mountAppNav } from '../../nav.js'
-import { escapeHtml } from '../../utils.js'
+import { escapeHtml, dateTimeCopy } from '../../utils.js'
+import { createListControls, highlight } from '../../list-controls.js'
 
 await mountAppNav()
 
@@ -20,11 +21,13 @@ function flash(message, isError) {
   showCopy(isError ? errorEl : okEl, message)
 }
 
-async function load() {
-  const users = await api('/admin/users')
+function render(page, query) {
   listEl.innerHTML = ''
   loadingEl.hidden = true
-  for (const u of users) {
+  if (!page.items.length) {
+    listEl.innerHTML = `<p class="muted">${copy('Không có tài khoản nào khớp bộ lọc.', 'No accounts match the filters.')}</p>`
+  }
+  for (const u of page.items) {
     const card = document.createElement('article')
     card.className = 'order-card'
     const roleOpts = ['CUSTOMER', 'STAFF', 'KITCHEN', 'ADMIN']
@@ -35,10 +38,10 @@ async function load() {
       .join(' ')
     card.innerHTML = `
       <div class="order-card-head">
-        <strong>${escapeHtml(u.fullName)}</strong>
+        <strong>${highlight(u.fullName, query)}</strong>
         <span class="badge ${u.active ? 'badge-on' : 'badge-off'}">${statusCopy(u.active ? 'ACTIVE' : 'INACTIVE')}</span>
       </div>
-      <p class="muted">${escapeHtml(u.email)} · ${escapeHtml(u.phone || '—')}</p>
+      <p class="muted">${highlight(u.email, query)} · ${highlight(u.phone || '—', query)} · ${copy('tạo', 'joined')} ${dateTimeCopy(u.createdAt)}</p>
       <p class="muted">${copy('Hiện:', 'Current:')} ${u.roles.map(statusCopy).join(', ')}</p>
       <div class="role-box" data-user="${u.id}">${roleOpts}</div>
       <div class="admin-actions" style="margin-top:8px">
@@ -50,6 +53,22 @@ async function load() {
     `
     listEl.append(card)
   }
+}
+
+const list = createListControls({
+  form: document.querySelector('#user-filters'),
+  pager: document.querySelector('#user-pager'),
+  storageKey: 'rms.filters.admin-users',
+  fetchPage: (params) => api(`/admin/users?${params}`),
+  render,
+  onError: (err) => {
+    loadingEl.hidden = true
+    flash(apiFeedback(err, ['Không tải được danh sách tài khoản', 'Could not load accounts']), true)
+  },
+})
+
+function load() {
+  return list.reload()
 }
 
 form.addEventListener('submit', async (event) => {
@@ -95,6 +114,12 @@ listEl.addEventListener('click', async (event) => {
     }
     if (toggleId) {
       const active = action.getAttribute('data-active') === 'true'
+      const name = action.closest('.order-card')?.querySelector('strong')?.textContent ?? ''
+      if (active && !window.confirm(translated(
+        `Khoá tài khoản "${name}"? Người này sẽ không đăng nhập được cho đến khi được mở lại.`,
+        `Lock "${name}"? They will not be able to sign in until the account is unlocked.`))) {
+        return
+      }
       await api(`/admin/users/${toggleId}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ active: !active }),

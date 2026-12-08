@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/src/styles/admin.css" />
     <link rel="stylesheet" href="/src/styles/staff.css" />
     <link rel="stylesheet" href="/src/styles/orders.css" />
+    <link rel="stylesheet" href="/src/styles/list-controls.css" />
   </head>
   <body>
     <main class="page staff-page">
@@ -45,8 +46,42 @@
           </div>
           <div class="admin-panel">
             <h2 data-en="Order list">Danh sách đơn</h2>
+            <form id="order-filters" class="list-filters" role="search" aria-label="Lọc đơn" data-en-label="Filter orders">
+              <label class="list-filters-search"><span data-en="Search">Tìm kiếm</span>
+                <input name="q" type="search" maxlength="80" placeholder="Mã đơn, tên, email khách…" data-en-placeholder="Order no., guest name, email…" />
+              </label>
+              <label><span data-en="Status">Trạng thái</span>
+                <select name="status">
+                  <option value="" data-en="All">Tất cả</option>
+                  <option value="PENDING" data-en="Pending">Đang chờ</option>
+                  <option value="CONFIRMED" data-en="Confirmed">Đã xác nhận</option>
+                  <option value="IN_PROGRESS" data-en="In progress">Đang thực hiện</option>
+                  <option value="READY" data-en="Ready">Đã sẵn sàng</option>
+                  <option value="SERVED" data-en="Served">Đã phục vụ</option>
+                  <option value="COMPLETED" data-en="Completed">Hoàn tất</option>
+                  <option value="CANCELLED" data-en="Cancelled">Đã huỷ</option>
+                </select>
+              </label>
+              <label><span data-en="Table">Bàn</span><input name="table" maxlength="30" placeholder="T03" /></label>
+              <label><span data-en="From date">Từ ngày</span><input name="from" type="date" /></label>
+              <label><span data-en="To date">Đến ngày</span><input name="to" type="date" /></label>
+              <label><span data-en="Total from (₫)">Tổng từ (₫)</span><input name="minTotal" type="number" min="0" step="1000" inputmode="numeric" /></label>
+              <label><span data-en="Total to (₫)">Tổng đến (₫)</span><input name="maxTotal" type="number" min="0" step="1000" inputmode="numeric" /></label>
+              <label><span data-en="Sort by">Sắp xếp</span>
+                <select name="order">
+                  <option value="createdAt,desc" data-en="Newest first">Mới nhất</option>
+                  <option value="createdAt,asc" data-en="Oldest first">Cũ nhất</option>
+                  <option value="total,desc" data-en="Highest total">Tổng tiền cao nhất</option>
+                  <option value="total,asc" data-en="Lowest total">Tổng tiền thấp nhất</option>
+                </select>
+              </label>
+              <div class="list-filters-actions">
+                <button type="reset" class="btn-secondary" data-en="Clear">Xoá lọc</button>
+              </div>
+            </form>
             <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
-            <div id="order-list"></div>
+            <div id="order-list" class="list-results"></div>
+            <nav id="order-pager" class="list-pager" aria-label="Phân trang" data-en-label="Pagination"></nav>
           </div>
         </div>
       </section>

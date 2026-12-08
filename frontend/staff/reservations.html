@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/admin.css" />
     <link rel="stylesheet" href="/src/styles/staff.css" />
+    <link rel="stylesheet" href="/src/styles/list-controls.css" />
   </head>
   <body>
     <main class="page staff-page">
@@ -23,19 +24,56 @@
         </header>
         <p id="error" class="error" hidden></p>
         <p id="ok" class="ok" hidden></p>
+        <form id="filters" class="list-filters" role="search" aria-label="Lọc đặt bàn" data-en-label="Filter reservations">
+          <label class="list-filters-search"><span data-en="Search">Tìm kiếm</span>
+            <input name="q" type="search" maxlength="80" placeholder="Tên, SĐT, email, mã bàn…" data-en-placeholder="Name, phone, email, table…" />
+          </label>
+          <label><span data-en="Status">Trạng thái</span>
+            <select name="status">
+              <option value="" data-en="All">Tất cả</option>
+              <option value="PENDING" data-en="Pending">Đang chờ</option>
+              <option value="CONFIRMED" data-en="Confirmed">Đã xác nhận</option>
+              <option value="CHECKED_IN" data-en="Checked in">Đã nhận bàn</option>
+              <option value="COMPLETED" data-en="Completed">Hoàn tất</option>
+              <option value="CANCELLED" data-en="Cancelled">Đã huỷ</option>
+              <option value="REJECTED" data-en="Rejected">Đã từ chối</option>
+              <option value="NO_SHOW" data-en="No show">Không đến</option>
+            </select>
+          </label>
+          <label><span data-en="Area">Khu vực</span>
+            <select name="area" id="area-filter"><option value="" data-en="All areas">Mọi khu vực</option></select>
+          </label>
+          <label><span data-en="From date">Từ ngày</span><input name="from" type="date" /></label>
+          <label><span data-en="To date">Đến ngày</span><input name="to" type="date" /></label>
+          <label><span data-en="Min. guests">Số khách từ</span><input name="minGuests" type="number" min="1" max="50" inputmode="numeric" /></label>
+          <label><span data-en="Sort by">Sắp xếp</span>
+            <select name="order">
+              <option value="start,desc" data-en="Latest time first">Giờ đặt: mới nhất</option>
+              <option value="start,asc" data-en="Earliest time first">Giờ đặt: sớm nhất</option>
+              <option value="createdAt,desc" data-en="Recently booked">Mới đặt gần đây</option>
+              <option value="guests,desc" data-en="Most guests">Đông khách nhất</option>
+            </select>
+          </label>
+          <div class="list-filters-actions">
+            <button type="reset" class="btn-secondary" data-en="Clear">Xoá lọc</button>
+          </div>
+        </form>
         <p id="loading" class="muted" data-en="Loading…">Đang tải…</p>
-        <table class="admin-table" id="res-table" hidden>
-          <thead>
-            <tr>
-              <th data-en="Table">Bàn</th>
-              <th data-en="Guest">Khách</th>
-              <th data-en="Time">Thời gian</th>
-              <th data-en="Status">TT</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="res-body"></tbody>
-        </table>
+        <div class="admin-table-scroll list-results" role="region" aria-label="Danh sách đặt bàn" data-en-label="Reservations" tabindex="0">
+          <table class="admin-table" id="res-table" hidden>
+            <thead>
+              <tr>
+                <th data-en="Table">Bàn</th>
+                <th data-en="Guest">Khách</th>
+                <th data-en="Time">Thời gian</th>
+                <th data-en="Status">TT</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="res-body"></tbody>
+          </table>
+        </div>
+        <nav id="pager" class="list-pager" aria-label="Phân trang" data-en-label="Pagination"></nav>
       </section>
     </main>
     <script type="module" src="/src/pages/reservations/staff-reservations.js"></script>
