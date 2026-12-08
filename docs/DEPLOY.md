@@ -51,9 +51,33 @@ docker run --rm --network host --env-file .env -e RMS_MYSQL_HOST=127.0.0.1 rms
 
    Đăng nhập admin → **Người dùng** → tạo tài khoản STAFF và KITCHEN.
 
+## Trước khi đẩy V18–V19 lên Railway
+
+- **V18** nạp dữ liệu mẫu 30 ngày (khách, đơn, thanh toán, đánh giá…). Mọi INSERT có `NOT EXISTS`, nên chạy được trên DB đã có dữ liệu.
+- **V19** thêm 29 CHECK constraint. Nếu DB trên Railway có dòng vi phạm, migration dừng và app không khởi động.
+  Chạy câu sau trong **MySQL → Data → Query** trước khi push; mọi cột phải bằng 0:
+
+  ```sql
+  SELECT
+    (SELECT COUNT(*) FROM menu_items WHERE price < 0) AS menu,
+    (SELECT COUNT(*) FROM dining_tables WHERE capacity NOT BETWEEN 1 AND 100) AS tables_cap,
+    (SELECT COUNT(*) FROM reservations WHERE guest_count < 1 OR reservation_end <= reservation_start) AS reservations,
+    (SELECT COUNT(*) FROM orders WHERE discount_amount > subtotal OR total_amount < 0) AS orders,
+    (SELECT COUNT(*) FROM order_items WHERE quantity NOT BETWEEN 1 AND 99 OR unit_price < 0) AS items,
+    (SELECT COUNT(*) FROM payments WHERE amount < 0) AS payments,
+    (SELECT COUNT(*) FROM discounts WHERE value <= 0 OR (discount_type = 'PERCENTAGE' AND value > 100)
+       OR end_at <= start_at OR (usage_limit IS NOT NULL AND usage_limit < 1)) AS discounts,
+    (SELECT COUNT(*) FROM restaurant_settings WHERE tax_rate NOT BETWEEN 0 AND 1
+       OR reservation_duration_minutes NOT BETWEEN 30 AND 240) AS settings,
+    (SELECT COUNT(*) FROM table_sessions WHERE closed_at < opened_at) AS sessions;
+  ```
+
+  Nên tạo bản sao lưu trước (**MySQL → Backups**) vì dữ liệu mẫu không gỡ tự động được.
+
 ## Kiểm sau khi deploy
 
 - `https://<app>/api/v1/health` → `{"status":"UP"}`
+- `https://<app>/swagger-ui.html` mở được tài liệu API
 - Đăng nhập từng vai; mở `/kitchen/` thấy "Realtime: đã kết nối".
 - Staff xác nhận một đơn → vé hiện ở màn bếp không cần tải lại.
 

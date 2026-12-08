@@ -1,0 +1,46 @@
+# Chạy cả hệ thống bằng một lệnh: MySQL 8 + RMS (frontend + API trong cùng image, xem Dockerfile).
+#
+#   cp .env.example .env      # điền RMS_MYSQL_PASSWORD, RMS_JWT_SECRET (openssl rand -base64 48)
+#   docker compose up --build
+#   → http://localhost:8080   (Swagger: /swagger-ui.html)
+#
+# Mật khẩu chỉ nằm trong .env (gitignored); file này chỉ tham chiếu biến.
+# Lần chạy đầu Flyway tạo bảng và nạp dữ liệu mẫu (V18). Dữ liệu MySQL giữ trong volume rms-mysql.
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${RMS_MYSQL_DATABASE:-rms_db}
+      MYSQL_USER: ${RMS_MYSQL_USER:-rms_app}
+      MYSQL_PASSWORD: ${RMS_MYSQL_PASSWORD:?Đặt RMS_MYSQL_PASSWORD trong .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - rms-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RMS_MYSQL_HOST: db
+      RMS_MYSQL_PORT: 3306
+      RMS_MYSQL_DATABASE: ${RMS_MYSQL_DATABASE:-rms_db}
+      RMS_MYSQL_USER: ${RMS_MYSQL_USER:-rms_app}
+      RMS_MYSQL_PASSWORD: ${RMS_MYSQL_PASSWORD}
+      RMS_JWT_SECRET: ${RMS_JWT_SECRET:?Đặt RMS_JWT_SECRET trong .env}
+      RMS_ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - rms-uploads:/app/uploads
+
+volumes:
+  rms-mysql:
+  rms-uploads:

@@ -1,97 +1,157 @@
-# RMS (học) — Restaurant Management System
+# RMS — Restaurant Management System
 
-Stack: **Spring Boot / Java 21** (modular monolith) + **Vite HTML/CSS/JS** + **MySQL** (`rms_db`).  
-JWT access + refresh · RBAC: `CUSTOMER` / `STAFF` / `KITCHEN` / `ADMIN`.
+Hệ thống quản lý nhà hàng cho bốn nhóm người dùng: **khách** xem thực đơn, đặt bàn, gọi món tại bàn và đánh giá món;
+**nhân viên** xác nhận đặt bàn, mở phiên bàn, quản lý đơn và thu tiền; **bếp** nhận món theo thời gian thực;
+**quản trị** quản lý thực đơn, bàn, mã giảm giá, tài khoản, xem báo cáo doanh thu và nhật ký hoạt động.
 
-## Luồng nghiệp vụ (đã chốt)
+**Bản chạy thật:** <https://rms-production-4adbbb7d.up.railway.app> · **Tài liệu API:** [`/swagger-ui.html`](https://rms-production-4adbbb7d.up.railway.app/swagger-ui.html)
 
-1. Guest xem thực đơn công khai.
-2. Customer đăng nhập → đặt bàn.
-3. Staff confirm + **check-in** → mở `table_session`.
-4. Customer gọi món (giỏ / đặt ngay) — **không** QR khách.
-5. Kitchen cập nhật món realtime; Staff thanh toán + PDF.
-6. Admin: menu, bàn, giảm giá, users, **dashboard + biểu đồ**, settings, audit.
+## Nhóm
 
-Ngoài scope học: CRM VIP/điểm, HĐĐT nghị định, kho NL, cổng thanh toán online.
+| Thành viên | Vai trò chính |
+| --- | --- |
+| DangHoan | Backend (Spring Boot, bảo mật, CSDL, migration), review và sửa lỗi, kiểm thử, deploy |
+| fozatryhard | Giao diện khách (song ngữ Việt/Anh, hiệu ứng), thực đơn RMS |
+| Nguyen Nhat Phong | Đánh giá món (V16/V17), tìm kiếm/lọc/sắp xếp thực đơn, quản lý đánh giá cho admin |
+
+## Công nghệ
+
+| Phần | Công nghệ |
+| --- | --- |
+| Backend | Java 21, Spring Boot 4.1.2 (Web MVC, Data JPA, Security, Validation, WebSocket/STOMP), Flyway, springdoc-openapi 3.2 |
+| Bảo mật | JWT HS256 (access 30 phút + refresh token xoay vòng, lưu hash), BCrypt, RBAC 4 vai, giới hạn đăng nhập |
+| CSDL | MySQL 8 (19 bảng, 3NF, 29 CHECK) — xem [`database/`](database/README.md) |
+| Frontend | HTML + CSS + JavaScript thuần (ES modules), Vite 8, không framework |
+| Khác | Apache PDFBox (hoá đơn PDF), Docker, Railway |
 
 ## Yêu cầu
 
-- JDK 21, Maven 3.9+
-- Node.js 20+ (FE)
-- MySQL 8 — database `rms_db`, user học (không dùng DB project cũ `rms`)
+- JDK 21, Maven 3.8+
+- Node.js 20+ (đã thử với 22)
+- MySQL 8.0+ (CHECK constraint cần 8.0.16 trở lên)
+- Hoặc chỉ cần Docker (xem [Chạy bằng Docker](#chạy-bằng-docker))
 
-## Cấu hình
+## Cài đặt
 
 ```bash
-cp .env.example .env
-# Điền RMS_MYSQL_* và RMS_JWT_SECRET (openssl rand -base64 48)
+git clone https://github.com/daeHuynw/RMS.git
+cd RMS
+cp .env.example .env      # điền giá trị thật, file này không được commit
 ```
 
-`.env` đã nằm trong `.gitignore` — **không commit**. Chỉ commit `.env.example`.
-
-## MySQL (gợi ý)
+Tạo database và user MySQL:
 
 ```sql
 CREATE DATABASE rms_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'rms_learn'@'%' IDENTIFIED BY 'your-password';
+CREATE USER 'rms_learn'@'%' IDENTIFIED BY '<mật khẩu của bạn>';
 GRANT ALL ON rms_db.* TO 'rms_learn'@'%';
-FLUSH PRIVILEGES;
 ```
 
-Flyway chạy migration `V1`…`V12` khi BE start (`ddl-auto: validate`).
+### Biến môi trường
 
-## Chạy local
+| Biến | Bắt buộc | Ý nghĩa |
+| --- | --- | --- |
+| `RMS_MYSQL_HOST`, `RMS_MYSQL_PORT` | có | Địa chỉ MySQL |
+| `RMS_MYSQL_DATABASE`, `RMS_MYSQL_USER`, `RMS_MYSQL_PASSWORD` | có | Database và tài khoản |
+| `RMS_JWT_SECRET` | có | Khoá ký JWT, ít nhất 32 byte: `openssl rand -base64 48` |
+| `RMS_ALLOWED_ORIGINS` | không | Origin được mở WebSocket màn bếp (mặc định cổng Vite 5173) |
+| `RMS_TIME_ZONE` | không | Múi giờ nhà hàng cho báo cáo (mặc định `Asia/Ho_Chi_Minh`) |
+| `RMS_MENU_DIR` | không | Thư mục ảnh món upload (mặc định `uploads/menu`) |
+| `RMS_API_DOCS_ENABLED` | không | `false` để tắt Swagger (mặc định bật) |
+| `PORT` | không | Cổng HTTP (mặc định 8080; Railway tự đặt) |
+
+## Chạy ở máy
 
 ```bash
-# Backend
-cd backend
-mvn spring-boot:run
-# → http://127.0.0.1:8080  health: GET /api/v1/health
+# Terminal 1 — backend: Flyway tự tạo bảng và nạp dữ liệu mẫu ở lần chạy đầu
+cd backend && mvn spring-boot:run
+# → http://127.0.0.1:8080/api/v1/health · Swagger: http://127.0.0.1:8080/swagger-ui.html
 
-# Frontend (terminal khác)
-cd frontend
-npm install
-npm run dev
-# → http://127.0.0.1:5173  (proxy /api → :8080)
+# Terminal 2 — frontend
+cd frontend && npm install && npm run dev
+# → http://127.0.0.1:5173 (Vite chuyển /api và /ws sang :8080)
 ```
 
-Đăng nhập xong vào `home.html`. Gán ADMIN bằng SQL (không bootstrap) — xem [`docs/DEMO.md`](docs/DEMO.md).
+Tài khoản quản trị đầu tiên: đăng ký một tài khoản rồi gán vai bằng SQL (hệ thống không tự tạo admin):
 
-## Test / smoke
+```sql
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id FROM users u, roles r WHERE u.email = '<email>' AND r.name = 'ADMIN';
+```
+
+Sau đó vào **Người dùng** để tạo tài khoản nhân viên và bếp.
+
+### Chạy bằng Docker
 
 ```bash
-# Slice MockMvc: auth · menu · order create (không cần MySQL)
-cd backend && mvn test
+cp .env.example .env      # điền RMS_MYSQL_PASSWORD và RMS_JWT_SECRET
+docker compose up --build
+# → http://localhost:8080 (frontend và API cùng một địa chỉ)
+```
 
-# API smoke (BE đang chạy)
-bash scripts/smoke-api.sh
+## Kiểm thử
 
-# FE build + (tuỳ) GET các trang HTML
-bash scripts/smoke-fe.sh
+```bash
+cd backend && mvn test                         # 210 test JUnit 5 / Mockito / MockMvc (không cần MySQL)
+cd frontend && node --test tests/*.test.js     # 17 test: i18n, api, giỏ, thông báo lỗi, phân trang
+cd frontend && npm run build                   # build production
+```
+
+Kiểm thử đầu-cuối bằng Playwright (cần backend và frontend đang chạy): `frontend/tests/service-flow.mjs`.
+
+## Tài khoản demo
+
+| Vai | Email |
+| --- | --- |
+| Quản trị | `admin@rms.local` |
+| Nhân viên | `staff1@example.com` |
+| Bếp | `kitchen@example.com` |
+| Khách | đăng ký mới tại `/register.html` |
+
+Mật khẩu demo được gửi kèm bài nộp, không ghi trong repo.
+Dữ liệu mẫu có thêm 40 khách và 5 nhân viên `@rms-demo.test`; các tài khoản này chỉ để minh hoạ và không đăng nhập được.
+
+## Ảnh màn hình
+
+| | |
+| --- | --- |
+| ![Thực đơn](docs/screenshots/01-menu.png) Thực đơn công khai | ![Sơ đồ bàn](docs/screenshots/02-staff-tables.png) Sơ đồ bàn (nhân viên) |
+| ![Đơn hàng](docs/screenshots/03-staff-orders-filter.png) Đơn hàng: lọc, tìm, phân trang | ![Đặt bàn](docs/screenshots/04-staff-reservations.png) Quản lý đặt bàn |
+| ![Tổng quan](docs/screenshots/05-admin-dashboard.png) Báo cáo doanh thu | ![Bếp](docs/screenshots/06-kitchen.png) Màn hình bếp realtime |
+| ![Người dùng](docs/screenshots/07-admin-users.png) Quản lý tài khoản | ![Điện thoại](docs/screenshots/08-mobile-menu.png) Giao diện điện thoại |
+
+## Cấu trúc thư mục
+
+```
+backend/            Spring Boot — com.rms.modules.<module>/{controller,service,repository,entity,dto}
+  src/main/resources/db/migration/   Flyway V1…V19 (schema + dữ liệu mẫu V18 + CHECK V19)
+frontend/           Vite — *.html theo vai (staff/, admin/, kitchen/), src/ (api.js, list-controls.js, pages/)
+database/           ERD (png/svg/mermaid), schema.sql
+docs/               API.md, DEPLOY.md, DEMO.md, use case, ảnh màn hình
+scripts/            Sinh dữ liệu mẫu, sinh ERD, smoke test
+Dockerfile          Một image chạy cả frontend lẫn API
+docker-compose.yml  MySQL + RMS
 ```
 
 ## Tài liệu
 
 | File | Nội dung |
 | --- | --- |
-| [`docs/DEMO.md`](docs/DEMO.md) | Checklist demo theo vai |
-| [`docs/HUONG_DAN_UI.md`](docs/HUONG_DAN_UI.md) | Map trang FE + quy ước UI |
-| [`docs/useCaseDiagram.md`](docs/useCaseDiagram.md) | Use case + ảnh `docs/diagrams/` |
-| [`docs/Viecnenlam.md`](docs/Viecnenlam.md) | Scope / việc còn lại |
-| `AGENTS.md` | Hướng dẫn AI mentor |
-| `checklist.md` / `flow.md` | Tiến độ học (local; `flow.md` gitignored) |
+| [`docs/API.md`](docs/API.md) | Quy ước API, mã lỗi, phân trang (đầy đủ ở Swagger) |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Deploy lên Railway |
+| [`database/README.md`](database/README.md) | ERD, nhóm bảng, dữ liệu mẫu |
+| [`docs/DEMO.md`](docs/DEMO.md) | Kịch bản demo theo vai |
+| [`docs/useCaseDiagram.md`](docs/useCaseDiagram.md) | Use case theo vai |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Quy ước code và commit |
 
-## Cấu trúc nhanh
+## Hạn chế đã biết
 
-| Phần | Đường dẫn |
-| --- | --- |
-| BE modules | `backend/src/main/java/com/rms/modules/*` |
-| Flyway | `backend/src/main/resources/db/migration/` |
-| FE pages | `frontend/*.html`, `frontend/staff|admin|kitchen/` |
-| API helper | `frontend/src/api.js` · nav `src/nav.js` · auth `src/auth.js` |
+- **Ảnh món upload mất khi deploy lại** trên Railway (ổ đĩa container là tạm). Cần gắn Volume hoặc dùng dịch vụ lưu trữ ảnh.
+- **Gói miễn phí cho app ngủ khi không dùng:** lần mở đầu tiên mất khoảng 30–60 giây.
+- **Chưa có xác minh email** khi đăng ký, chưa có cổng thanh toán trực tuyến (thu tiền mặt / chuyển khoản do nhân viên ghi nhận).
+- **Giới hạn đăng nhập lưu trong bộ nhớ:** đủ cho một máy chủ; chạy nhiều bản cần chuyển sang Redis.
+- **Test backend dùng mock**, chưa có test tích hợp với MySQL thật (Testcontainers).
 
-## Bảo mật local
+## Giấy phép
 
-- Không đưa mật khẩu / JWT secret vào README hay git
-- Upload ảnh món: thư mục `uploads/` (gitignored)
-- BE vẫn là nơi chặn quyền; FE chỉ ẩn/hiện menu theo `roles`
+[MIT](LICENSE)
