@@ -1,0 +1,214 @@
+erDiagram
+    users |o--o{ audit_logs : "actor_id (set_null)"
+    menu_items ||--o{ dish_reviews : "menu_item_id"
+    orders ||--o{ dish_reviews : "order_id (cascade)"
+    users ||--o{ dish_reviews : "user_id (cascade)"
+    orders ||--o| invoices : "order_id"
+    categories ||--o{ menu_items : "category_id"
+    users ||--o{ notifications : "user_id (cascade)"
+    discounts ||--o{ order_discounts : "discount_id"
+    orders ||--o{ order_discounts : "order_id (cascade)"
+    menu_items ||--o{ order_items : "menu_item_id"
+    orders ||--o{ order_items : "order_id (cascade)"
+    users |o--o{ orders : "created_by (set_null)"
+    table_sessions |o--o{ orders : "table_session_id (set_null)"
+    users |o--o{ orders : "user_id (set_null)"
+    orders ||--o{ payments : "order_id"
+    users ||--o{ refresh_tokens : "user_id (cascade)"
+    dining_tables ||--o{ reservations : "table_id"
+    users |o--o{ reservations : "user_id (set_null)"
+    users |o--o{ table_sessions : "opened_by (set_null)"
+    reservations |o--o| table_sessions : "reservation_id (set_null)"
+    dining_tables ||--o{ table_sessions : "table_id"
+    roles ||--o{ user_roles : "role_id (cascade)"
+    users ||--o{ user_roles : "user_id (cascade)"
+    audit_logs {
+        bigint id PK
+        bigint actor_id FK "nullable"
+        varchar action
+        varchar target_type
+        varchar target_id "nullable"
+        varchar detail "nullable"
+        datetime created_at
+    }
+    categories {
+        bigint id PK
+        varchar name UK
+        varchar description "nullable"
+        tinyint is_active
+        datetime created_at
+        datetime updated_at
+    }
+    dining_tables {
+        bigint id PK
+        varchar table_code UK
+        int capacity
+        varchar area "nullable"
+        varchar status
+        varchar qr_token "nullable"
+        varchar qr_token_hash UK "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+    discounts {
+        bigint id PK
+        varchar code UK
+        varchar description "nullable"
+        varchar discount_type
+        decimal value
+        decimal minimum_order_amount "nullable"
+        decimal maximum_discount_amount "nullable"
+        int usage_limit "nullable"
+        int used_count
+        datetime start_at
+        datetime end_at
+        tinyint is_active
+        datetime created_at
+        datetime updated_at
+    }
+    dish_reviews {
+        bigint id PK
+        bigint menu_item_id FK
+        bigint user_id FK
+        bigint order_id FK
+        int rating
+        varchar comment "nullable"
+        varchar admin_reply "nullable"
+        datetime replied_at "nullable"
+        tinyint is_hidden
+        datetime created_at
+        datetime updated_at
+    }
+    invoices {
+        bigint id PK
+        bigint order_id FK,UK
+        varchar invoice_number UK
+        decimal subtotal
+        decimal discount_amount
+        decimal tax_amount
+        decimal total_amount
+        datetime issued_at
+    }
+    menu_items {
+        bigint id PK
+        bigint category_id FK
+        varchar name
+        varchar description "nullable"
+        decimal price
+        varchar image_url "nullable"
+        varchar status
+        datetime created_at
+        datetime updated_at
+    }
+    notifications {
+        bigint id PK
+        bigint user_id FK
+        varchar title
+        text content "nullable"
+        varchar type
+        tinyint is_read
+        datetime created_at
+    }
+    order_discounts {
+        bigint order_id PK,FK
+        bigint discount_id PK,FK
+        decimal discount_amount
+    }
+    order_items {
+        bigint id PK
+        bigint order_id FK
+        bigint menu_item_id FK
+        varchar item_name
+        decimal unit_price
+        int quantity
+        varchar status
+        varchar note "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+    orders {
+        bigint id PK
+        varchar order_number UK
+        bigint user_id FK "nullable"
+        bigint table_session_id FK "nullable"
+        bigint created_by FK "nullable"
+        varchar order_type
+        varchar status
+        decimal subtotal
+        decimal discount_amount
+        decimal tax_amount
+        decimal total_amount
+        varchar customer_note "nullable"
+        varchar cancel_reason "nullable"
+        varchar idempotency_key UK "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+    payments {
+        bigint id PK
+        bigint order_id FK
+        decimal amount
+        varchar method
+        varchar status
+        varchar transaction_reference "nullable"
+        varchar idempotency_key UK "nullable"
+        datetime paid_at "nullable"
+        datetime created_at
+    }
+    refresh_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK
+        datetime expires_at
+        datetime revoked_at "nullable"
+        datetime created_at
+    }
+    reservations {
+        bigint id PK
+        bigint user_id FK "nullable"
+        bigint table_id FK
+        varchar guest_name "nullable"
+        varchar guest_phone "nullable"
+        datetime reservation_start
+        datetime reservation_end
+        int guest_count
+        varchar status
+        varchar special_request "nullable"
+        datetime created_at
+        datetime updated_at
+    }
+    restaurant_settings {
+        tinyint id PK
+        decimal tax_rate
+        int reservation_duration_minutes
+        datetime updated_at
+    }
+    roles {
+        bigint id PK
+        varchar name UK
+    }
+    table_sessions {
+        bigint id PK
+        bigint table_id FK
+        bigint opened_by FK "nullable"
+        bigint reservation_id FK,UK "nullable"
+        datetime opened_at
+        datetime closed_at "nullable"
+        varchar status
+        bigint open_table_id UK "nullable"
+        datetime created_at
+    }
+    user_roles {
+        bigint user_id PK,FK
+        bigint role_id PK,FK
+    }
+    users {
+        bigint id PK
+        varchar full_name
+        varchar email UK
+        varchar password_hash
+        varchar phone "nullable"
+        tinyint is_active
+        datetime created_at
+        datetime updated_at
+    }
