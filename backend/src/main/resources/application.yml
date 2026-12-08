@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # Nền tảng cloud (Railway, Render…) cấp cổng qua biến PORT; chạy ở máy thì vẫn 8080.
+  port: ${PORT:8080}
 
 spring:
   application:

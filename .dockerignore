@@ -1,0 +1,15 @@
+# Không đưa vào image: bí mật, thư viện cài sẵn ở máy, file build cũ, dữ liệu upload, tài liệu
+.env
+**/.env
+.git
+.claude
+**/node_modules
+frontend/dist
+backend/target
+uploads
+**/uploads
+docs
+scripts
+*.md
+checklist.md
+flow.md

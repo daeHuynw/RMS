@@ -63,7 +63,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/orders/**").authenticated()
                         .requestMatchers("/api/v1/invoices/**").authenticated()
                         .requestMatchers("/api/v1/notifications/**").authenticated()
-                        .anyRequest().authenticated())
+                        // Mọi API còn lại: phải đăng nhập (kể cả đường dẫn không tồn tại → 401, không lộ cấu trúc).
+                        .requestMatchers("/api/**").authenticated()
+                        // Ngoài /api và /ws chỉ còn file frontend (HTML/CSS/JS/ảnh) do chính app phục vụ khi deploy:
+                        // công khai như mọi website. Quyền thật vẫn chặn ở API, trang chỉ là vỏ.
+                        .anyRequest().permitAll())
                 .addFilterBefore(jwtFilter, org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(
