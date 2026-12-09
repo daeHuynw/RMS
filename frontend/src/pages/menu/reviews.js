@@ -9,13 +9,18 @@ export function starsText(value) {
   return '★'.repeat(full) + '☆'.repeat(5 - full)
 }
 
+function ratingScore(value) {
+  const score = value.toFixed(1)
+  return copy(score.replace('.', ','), score)
+}
+
 export function ratingBadge(rating) {
   if (!rating || !rating.count) {
     return `<span class="rating rating-empty">${copy('Chưa có đánh giá', 'No reviews yet')}</span>`
   }
   return `<span class="rating" title="${rating.average} / 5">
     <span class="rating-stars" aria-hidden="true">${starsText(rating.average)}</span>
-    <span class="rating-num">${rating.average.toFixed(1)}</span>
+    <span class="rating-num">${ratingScore(rating.average)}</span>
     <span class="muted">(${rating.count})</span>
   </span>`
 }
@@ -67,7 +72,7 @@ export function distributionHtml(detail) {
   return `
     <div class="star-summary">
       <div class="star-summary-score">
-        <strong>${detail.count ? detail.average.toFixed(1) : '–'}</strong>
+        <strong>${detail.count ? ratingScore(detail.average) : '–'}</strong>
         <span class="rating-stars">${starsText(detail.average)}</span>
         <span class="muted">${copy(`${detail.count} đánh giá`, `${detail.count} reviews`)}</span>
       </div>

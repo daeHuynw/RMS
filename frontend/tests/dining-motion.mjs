@@ -221,7 +221,7 @@ try {
   await layout.emulateMedia({ reducedMotion: 'reduce' })
   await layout.goto(url('/home.html'))
   await layout.locator('.app-nav-toggle').click()
-  for (const width of [1920, 1440, 1000, 960, 800, 641, 640, 390, 320]) {
+  for (const width of [1920, 1440, 1000, 960, 800, 768, 641, 640, 390, 320]) {
     await layout.setViewportSize({ width, height: width <= 390 ? 540 : 900 })
     for (const language of ['en', 'vi']) {
       await layout.locator(`[data-language="${language}"]`).click()
@@ -239,10 +239,55 @@ try {
       assert.equal(overflow, false, `Navigation overflow at ${width}px in ${language}`)
       if (width > 640) assert(sameRow && gap >= 31 && gap <= 65, `Navigation columns at ${width}px`)
       else assert(!sameRow && Math.abs(x) < 2, `Stacked navigation at ${width}px`)
+
+      const hero = await layout.locator('.home-hero').evaluate((section) => {
+        const arch = section.querySelector('.home-hero-arch').getBoundingClientRect()
+        const copy = section.querySelector('.home-hero-copy').getBoundingClientRect()
+        const buttons = [...section.querySelectorAll('.home-cta a')].map((link) => link.getBoundingClientRect())
+        return {
+          gap: innerWidth < 900 ? copy.top - arch.bottom : arch.left - copy.right,
+          widthDifference: Math.abs(buttons[0].width - buttons[1].width),
+          minHeight: Math.min(...buttons.map((button) => button.height)),
+        }
+      })
+      assert(hero.gap >= 15 && hero.widthDifference < 1 && hero.minHeight >= 44,
+        `Home arch and CTA alignment at ${width}px in ${language}`)
     }
   }
   await layout.close()
-  console.log('1920–320px: bilingual navigation alignment and account grouping passed')
+  console.log('1920–320px: bilingual hero, navigation and account alignment passed')
+
+  const loadingMenu = await openPage(390, { reducedMotion: 'reduce' })
+  let releaseCatalog
+  const waitForCatalog = new Promise((resolve) => { releaseCatalog = resolve })
+  await loadingMenu.route('**/api/v1/menu', async (route) => {
+    await waitForCatalog
+    await route.fulfill({ json: catalog })
+  })
+  try {
+    await loadingMenu.goto(url('/menu.html'), { waitUntil: 'domcontentloaded' })
+    const photo = loadingMenu.locator('.menu-scene img')
+    await photo.waitFor()
+    assert.match(await photo.getAttribute('src'), /main-courses-mobile[^/]*\.webp/)
+    assert(await loadingMenu.locator('#menu-loading').isVisible())
+    releaseCatalog()
+    await loadingMenu.locator('#menu-filters').waitFor()
+    for (const language of ['en', 'vi']) {
+      await loadingMenu.locator(`[data-language="${language}"]`).click()
+      const widths = await loadingMenu.locator('.menu-filters button').evaluateAll(
+        (buttons) => buttons.map((button) => button.offsetWidth),
+      )
+      assert.equal(widths.length, 3)
+      assert(Math.max(...widths) - Math.min(...widths) <= 1)
+      const activeLabel = loadingMenu.locator('#menu-filters button[aria-pressed="true"] span')
+      assert.equal(await activeLabel.evaluate((label) => getComputedStyle(label, '::after').transform),
+        'matrix(1, 0, 0, 1, 0, 0)')
+    }
+  } finally {
+    releaseCatalog()
+    await loadingMenu.close()
+  }
+  console.log('The first menu photo loads before the catalog and the three category buttons align')
 
   const menu = await openPage(320, { hasTouch: true, isMobile: true })
   await menu.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))

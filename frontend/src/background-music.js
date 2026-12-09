@@ -7,8 +7,8 @@ const labels = {
   off: ['Bật nhạc nền', 'Play background music'],
   starting: ['Dừng tải nhạc nền', 'Stop loading background music'],
   playing: ['Tắt nhạc nền', 'Turn off background music'],
-  blocked: ['Bật nhạc', 'Play music'],
-  resume: ['Bật nhạc nền', 'Play background music'],
+  blocked: ['Phát nhạc nền', 'Play background music'],
+  resume: ['Tiếp tục nhạc nền', 'Resume background music'],
   failed: ['Không phát được nhạc nền. Bấm để thử lại.', 'Music could not play. Select to retry.'],
 }
 
@@ -23,9 +23,8 @@ export function mountBackgroundMusic(toggle, scope) {
       <path class="sound-waves" d="M15 9a4.25 4.25 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12"/>
       <path class="sound-cross" d="m16 10 5 5m0-5-5 5"/>
       <path class="sound-resume" d="m16 9 5 3-5 3z"/>
-    </svg><span class="sound-label" aria-hidden="true" hidden></span>`
+    </svg>`
   toggle.after(button)
-  const visibleLabel = button.querySelector('.sound-label')
 
   let state
   function show(next) {
@@ -35,11 +34,8 @@ export function mountBackgroundMusic(toggle, scope) {
     button.setAttribute('aria-pressed', String(state === 'playing'))
     button.setAttribute('aria-label', label)
     button.title = label
-    visibleLabel.hidden = next !== 'blocked'
-    visibleLabel.textContent = label
   }
   onLanguageChange(() => show(state))
-  show('off')
 
   const audio = document.createElement('audio')
   audio.hidden = true
@@ -104,6 +100,13 @@ export function mountBackgroundMusic(toggle, scope) {
     show('off')
   }
 
+  function resumeOnInteraction(event) {
+    if (!enabled || !event.isTrusted || button.contains(event.target)) return
+    if (state === 'blocked' || state === 'resume') void play()
+  }
+  document.addEventListener('click', resumeOnInteraction, { capture: true })
+  document.addEventListener('keydown', resumeOnInteraction, { capture: true })
+
   button.addEventListener('click', () => {
     enabled = state !== 'starting' && state !== 'playing'
     try {
@@ -111,10 +114,8 @@ export function mountBackgroundMusic(toggle, scope) {
     } catch {
       // Use the in-memory choice.
     }
-    if (enabled) {
-      position = 0
-      void play()
-    } else pause({ reset: true })
+    if (enabled) void play()
+    else pause({ reset: true })
   })
 
   audio.addEventListener('error', () => { if (enabled) show('failed') })
@@ -136,4 +137,5 @@ export function mountBackgroundMusic(toggle, scope) {
 
   loadSession()
   if (enabled) void play()
+  else show('off')
 }

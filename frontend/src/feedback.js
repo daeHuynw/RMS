@@ -8,9 +8,19 @@ const messages = {
 }
 
 const validation = {
-  email: 'Email', password: 'Mật khẩu', fullName: 'Họ tên', phone: 'Số điện thoại',
-  start: 'Giờ bắt đầu', end: 'Giờ kết thúc', guestCount: 'Số khách', tableId: 'Bàn',
-  quantity: 'Số lượng', name: 'Tên', description: 'Mô tả', price: 'Giá', code: 'Mã',
+  email: ['Email', 'Email'],
+  password: ['Mật khẩu', 'Password'],
+  fullName: ['Họ tên', 'Full name'],
+  phone: ['Số điện thoại', 'Phone number'],
+  start: ['Giờ bắt đầu', 'Start time'],
+  end: ['Giờ kết thúc', 'End time'],
+  guestCount: ['Số khách', 'Party size'],
+  tableId: ['Bàn', 'Table'],
+  quantity: ['Số lượng', 'Quantity'],
+  name: ['Tên', 'Name'],
+  description: ['Mô tả', 'Description'],
+  price: ['Giá', 'Price'],
+  code: ['Mã', 'Code'],
 }
 
 // Một câu Việt + Anh cho mỗi mã lỗi nghiệp vụ của backend (ApiException). Thêm mã mới ở backend thì
@@ -97,7 +107,12 @@ export function apiFeedback(error, fallback) {
   if (error.status >= 500) return ['Máy chủ đang gặp lỗi. Vui lòng thử lại.', 'The server encountered an error. Try again.']
   if (Object.hasOwn(businessErrors, error.code)) return businessErrors[error.code]
   const [vi, en] = messages[error.status] ?? (Array.isArray(fallback) ? fallback : [fallback, fallback])
-  const fields = Array.isArray(error.errors) ? error.errors.map(({ field }) => validation[field] || field).filter(Boolean) : []
-  const english = error.message && error.message !== 'Request failed' ? error.message : en
-  return [fields.length ? `${vi} Kiểm tra ${fields.join(', ')}.` : vi, english]
+  const fields = Array.isArray(error.errors) ? error.errors
+    .map(({ field }) => validation[field?.split('.').at(-1)])
+    .filter(Array.isArray) : []
+  if (!fields.length) return [vi, en]
+  return [
+    `${vi} Kiểm tra ${fields.map(([name]) => name).join(', ')}.`,
+    `${en} Check ${fields.map(([, name]) => name).join(', ')}.`,
+  ]
 }

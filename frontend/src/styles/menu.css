@@ -163,10 +163,9 @@
 #menu-results-list { overflow-anchor: none; }
 
 .menu-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 clamp(.75rem, 2.6vw, 2.7rem);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
   margin-top: clamp(.75rem, 2vw, 1.5rem);
   border-block: 1px solid var(--menu-rule);
 }
@@ -176,20 +175,24 @@
   width: auto;
   min-height: 48px;
   margin: 0;
-  padding: .65rem 0;
+  padding: .65rem .2rem;
   border: 0;
   background: transparent;
   color: var(--menu-light);
-  font: 600 clamp(1.25rem, 2.4vw, 1.8rem)/1.15 var(--font-display);
+  font: 600 clamp(1.125rem, 2.2vw, 1.65rem)/1.15 var(--font-display);
   letter-spacing: normal;
   text-transform: none;
-  white-space: nowrap;
 }
 
-.menu-filters button::after {
+.menu-filters button span {
+  position: relative;
+  display: inline-block;
+}
+
+.menu-filters button span::after {
   content: "";
   position: absolute;
-  inset: auto 0 .3rem;
+  inset: auto 0 -.25rem;
   height: 2px;
   background: var(--gold);
   transform: scaleX(0);
@@ -198,7 +201,7 @@
 }
 
 .menu-filters button:is([aria-pressed="true"], :hover, :focus-visible) { color: var(--sand); }
-.menu-filters button:is([aria-pressed="true"], :hover, :focus-visible)::after { transform: scaleX(1); }
+.menu-filters button:is([aria-pressed="true"], :hover, :focus-visible) span::after { transform: scaleX(1); }
 
 .menu-list {
   min-width: 0;
@@ -283,6 +286,11 @@
   pointer-events: none;
 }
 
+.menu-layout:not(.is-ready) .menu-stage-track {
+  position: relative;
+  inset: auto;
+}
+
 .menu-stage {
   --scene-edge-horizontal: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
   --scene-edge-vertical: linear-gradient(to bottom, transparent, #000 7%, #000 90%, transparent);
@@ -319,7 +327,7 @@
 
 @media (min-width: 1000px) {
   .dining-menu-page { --menu-reading-top: calc(var(--menu-top) + var(--menu-bar-height)); }
-  .menu-layout.is-ready:not(.is-searching) {
+  .menu-layout:not(.is-searching) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -356,7 +364,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu-filters button::after,
+  .menu-filters button span::after,
   .menu-course-content,
   .menu-section.is-current .menu-course-content { transition: none; translate: none; }
 }

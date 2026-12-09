@@ -14,12 +14,13 @@ export function createMenuStage(stage, reducedMotion) {
   let requestedScene = 0
   let finishTransition
 
-  function getImage(src) {
+  function getImage(src, priority = 'auto') {
     if (!src) return
     if (images.has(src)) return images.get(src)
     if (images.size >= 5) images.delete(images.keys().next().value)
     const image = new Image()
     image.alt = ''
+    image.fetchPriority = priority
     image.src = src
     const entry = { image, decoded: false }
     entry.ready = image.decode().then(() => { entry.decoded = true }, () => {})
@@ -72,5 +73,5 @@ export function createMenuStage(stage, reducedMotion) {
   })
   addEventListener('resize', () => finishTransition?.())
 
-  return { show, preload: getImage }
+  return { show, preload: (src) => getImage(src, 'low') }
 }

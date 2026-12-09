@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 const { apiFeedback, hasBusinessMessage } = await import('../src/feedback.js')
 
-const backend = new URL('../../backend/src/main/java/', import.meta.url).pathname
+const backend = fileURLToPath(new URL('../../backend/src/main/java/', import.meta.url))
 // Mã do GlobalExceptionHandler/SecurityConfig sinh ra, hoặc lỗi 5xx: dùng câu chung theo mã HTTP là đúng.
 const GENERIC = new Set([
   'VALIDATION_ERROR', 'MALFORMED_REQUEST', 'INVALID_PARAMETER', 'CONFLICT', 'DATA_ACCESS',
@@ -58,6 +59,14 @@ test('both languages come back for a business error', () => {
 test('field validation still names the fields, and generic cases keep working', () => {
   const text = vi(400, 'VALIDATION_ERROR', { errors: [{ field: 'email', message: 'must be a well-formed email address' }] })
   assert.match(text, /Kiểm tra Email/)
+  const [viText, enText] = apiFeedback({
+    status: 400,
+    code: 'VALIDATION_ERROR',
+    message: 'Dữ liệu chưa hợp lệ.',
+    errors: [{ field: 'items[0].quantity' }],
+  })
+  assert.match(viText, /Kiểm tra Số lượng/)
+  assert.match(enText, /Check Quantity/)
   assert.match(apiFeedback({})[0], /Không kết nối được máy chủ/)
   assert.match(vi(500, 'INTERNAL_ERROR'), /Máy chủ đang gặp lỗi/)
   assert.match(vi(403, 'FORBIDDEN'), /không có quyền/)

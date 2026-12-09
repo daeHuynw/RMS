@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title data-en="Menu — RMS">Thực đơn — RMS</title>
+    <link id="menu-photo-mobile" rel="preload" as="image" type="image/webp" media="(max-width: 767px)" href="/src/assets/menu/main-courses-mobile.webp" fetchpriority="high" />
+    <link id="menu-photo-desktop" rel="preload" as="image" type="image/webp" media="(min-width: 768px)" href="/src/assets/menu/main-courses.webp" fetchpriority="high" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/styles/dining.css" />
     <link rel="stylesheet" href="/src/styles/menu.css" />
@@ -44,7 +46,7 @@
             </div>
             <div id="menu-list" class="menu-list" hidden></div>
           </div>
-          <div class="menu-stage-track" id="menu-stage-track" hidden>
+          <div class="menu-stage-track" id="menu-stage-track">
             <div class="menu-stage" id="menu-stage" aria-hidden="true">
               <div class="menu-stage-visual"></div>
             </div>

@@ -11,7 +11,6 @@ import { sendErrorText, sendIdempotent } from '../../utils.js'
 import { bindOrderContext } from '../orders/order-context.js'
 import { bindMenuScroll } from './menu-scroll.js'
 import { createMenuStage } from './menu-stage.js'
-import mainCoursePhoto from '../../assets/menu/main-courses.webp'
 import starterPhoto from '../../assets/menu/starters.webp'
 import beveragePhoto from '../../assets/menu/beverages.webp'
 import { loadRatings, mountDishDetail, ratingBadge } from './reviews.js'
@@ -53,6 +52,14 @@ const itemsById = new Map()
 const pendingOrders = new Set()
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const stage = createMenuStage(stageEl.querySelector('.menu-stage-visual'), reducedMotion)
+const mobilePhoto = document.getElementById('menu-photo-mobile')
+const initialPhoto = matchMedia(mobilePhoto.media).matches
+  ? mobilePhoto.href
+  : document.getElementById('menu-photo-desktop').href
+void stage.show(initialPhoto, 0).then(() => {
+  stage.preload(starterPhoto)
+  stage.preload(beveragePhoto)
+})
 
 function renderCatalog(catalog) {
   itemsById.clear()
@@ -93,7 +100,7 @@ function renderCatalog(catalog) {
     button.setAttribute('aria-pressed', 'false')
     button.title = vi
     button.dataset.enTitle = en
-    setCopy(button, vi, en)
+    button.innerHTML = copy(vi, en)
     buttons.push(button)
     return section
   })
@@ -103,7 +110,7 @@ function renderCatalog(catalog) {
   filtersEl.hidden = listEl.hidden = stageTrack.hidden = false
   menuScroll = bindMenuScroll({
     filters: filtersEl, masthead, sections, stage, stageEl,
-    images: [mainCoursePhoto, starterPhoto, beveragePhoto],
+    images: [initialPhoto, starterPhoto, beveragePhoto],
   })
 }
 
