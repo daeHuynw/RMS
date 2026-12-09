@@ -11,7 +11,7 @@ Hệ thống quản lý nhà hàng cho bốn nhóm người dùng: **khách** xe
 | Thành viên | Vai trò chính |
 | --- | --- |
 | DangHoan | Backend (Spring Boot, bảo mật, CSDL, migration), review và sửa lỗi, kiểm thử, deploy |
-| fozatryhard | Giao diện khách (song ngữ Việt/Anh, hiệu ứng), thực đơn RMS |
+| fozatryhard | Phụ trách frontend và trải nghiệm khách hàng. Thiết kế giao diện RMS và thực đơn cho máy tính và điện thoại, triển khai chuyển đổi Việt–Anh, hiệu ứng chuyển trang, chuyển ảnh thực đơn và nhạc nền. Tích hợp API cho luồng đặt bàn, giỏ hàng và gọi món, kiểm thử bằng Playwright. |
 | Nguyen Nhat Phong | Đánh giá món (V16/V17), tìm kiếm/lọc/sắp xếp thực đơn, quản lý đánh giá cho admin |
 
 ## Công nghệ
