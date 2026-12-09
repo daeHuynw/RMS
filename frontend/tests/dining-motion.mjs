@@ -289,6 +289,31 @@ try {
   }
   console.log('The first menu photo loads before the catalog and the three category buttons align')
 
+  const sorting = await openPage(1440)
+  await sorting.goto(url('/menu.html'))
+  const category = sorting.getByRole('button', { name: 'Khai vị', exact: true })
+  await category.click()
+  await sorting.waitForFunction(() => document.querySelector('#menu-filters [aria-pressed=true]')?.textContent === 'Khai vị')
+  const dishNames = sorting.locator('.menu-section.is-current .menu-item-name')
+  const position = await sorting.evaluate(() => scrollY)
+  const select = sorting.locator('#menu-sort')
+  await select.selectOption('name')
+  const list = sorting.locator('.menu-section.is-current .menu-items')
+  assert(await list.evaluate((element) => element.getAnimations().some(
+    (animation) => animation.effect.getKeyframes().some((frame) => frame.opacity === '0'),
+  )))
+  await sorting.waitForFunction(() =>
+    document.querySelectorAll('.menu-section.is-current .menu-item-name')[1]?.textContent === 'Starter 10')
+  await list.evaluate((element) => Promise.allSettled(element.getAnimations().map((animation) => animation.finished)))
+  assert.equal(await category.getAttribute('aria-pressed'), 'true')
+  assert.equal(await sorting.evaluate(() => scrollY), position)
+  await sorting.emulateMedia({ reducedMotion: 'reduce' })
+  await select.selectOption('default')
+  assert.equal(await dishNames.nth(1).innerText(), 'Starter 2')
+  assert.equal(await list.evaluate((element) => element.getAnimations().length), 0)
+  await sorting.close()
+  console.log('Menu sorting fades while preserving the category and scroll position, with reduced motion support')
+
   const menu = await openPage(320, { hasTouch: true, isMobile: true })
   await menu.addInitScript(() => localStorage.setItem('accessToken', 'motion-test'))
   await menu.route('**/api/v1/auth/me', (route) =>

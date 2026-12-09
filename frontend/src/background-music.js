@@ -2,7 +2,8 @@ import { onLanguageChange } from './i18n.js'
 import { translated } from './localize.js'
 
 const customSource = import.meta.env.VITE_RMS_MUSIC_URL?.trim()
-const source = customSource || `${import.meta.env.BASE_URL}from-the-start-ambient.mp3`
+const mp3Source = `${import.meta.env.BASE_URL}from-the-start-ambient.mp3`
+const opusSource = `${import.meta.env.BASE_URL}from-the-start-ambient.ogg`
 const labels = {
   off: ['Bật nhạc nền', 'Play background music'],
   starting: ['Dừng tải nhạc nền', 'Stop loading background music'],
@@ -12,7 +13,32 @@ const labels = {
   failed: ['Không phát được nhạc nền. Bấm để thử lại.', 'Music could not play. Select to retry.'],
 }
 
-export function mountBackgroundMusic(toggle, scope) {
+function musicEnabled(scope) {
+  try {
+    const saved = localStorage.getItem(`rms-music-${scope}`)
+    if (saved !== null) return saved === 'on'
+  } catch {
+    // The default still applies when browser storage is disabled.
+  }
+  return scope === 'guest'
+}
+
+export function prepareBackgroundMusic(scope) {
+  const audio = document.createElement('audio')
+  audio.hidden = true
+  audio.loop = true
+  audio.preload = 'auto'
+  if (customSource) audio.volume = .24
+  if (musicEnabled(scope)) audio.src = musicSource(audio)
+  return audio
+}
+
+function musicSource(audio) {
+  if (customSource) return customSource
+  return audio.canPlayType('audio/ogg; codecs="opus"') ? opusSource : mp3Source
+}
+
+export function mountBackgroundMusic(toggle, scope, audio = prepareBackgroundMusic(scope)) {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'app-nav-sound'
@@ -37,23 +63,17 @@ export function mountBackgroundMusic(toggle, scope) {
   }
   onLanguageChange(() => show(state))
 
-  const audio = document.createElement('audio')
-  audio.hidden = true
-  audio.loop = true
-  audio.preload = 'none'
-  if (customSource) audio.volume = .24
   button.after(audio)
 
   const preferenceKey = `rms-music-${scope}`
-  const positionKey = `${preferenceKey}-position:${source}`
-  let enabled = scope === 'guest'
+  const positionKey = `${preferenceKey}-position:${customSource || mp3Source}`
+  let enabled = musicEnabled(scope)
   let position = 0
   let request = 0
 
   function loadSession() {
+    enabled = musicEnabled(scope)
     try {
-      const preference = localStorage.getItem(preferenceKey)
-      enabled = preference ? preference === 'on' : scope === 'guest'
       const time = Number(sessionStorage.getItem(positionKey))
       if (Number.isFinite(time) && time >= 0) position = time
     } catch {
@@ -79,7 +99,7 @@ export function mountBackgroundMusic(toggle, scope) {
   async function play() {
     const attempt = ++request
     show('starting')
-    if (!audio.hasAttribute('src') || audio.error) audio.src = source
+    if (!audio.hasAttribute('src') || audio.error) audio.src = musicSource(audio)
     if (audio.readyState > 0) seek()
     try {
       await audio.play()

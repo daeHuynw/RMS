@@ -9,7 +9,7 @@ import { statusCopy } from './status.js'
 import { escapeHtml } from './utils.js'
 import { initDiningTransitions, restoreDiningTransition } from './dining-transition.js'
 import { mountDiningFooter } from './dining-footer.js'
-import { mountBackgroundMusic } from './background-music.js'
+import { mountBackgroundMusic, prepareBackgroundMusic } from './background-music.js'
 
 const LINKS = [
   { href: '/home.html', label: ['Trang chủ', 'Home'], roles: null },
@@ -126,6 +126,8 @@ export async function mountAppNav() {
     el.classList.add('app-nav')
   }
 
+  const diningPage = document.body.classList.contains('dining-page')
+  const guestAudio = diningPage ? prepareBackgroundMusic('guest') : undefined
   let me = null
   let failed = false
   try {
@@ -134,7 +136,7 @@ export async function mountAppNav() {
     failed = true
   }
   const operations = me && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
-  const dining = document.body.classList.contains('dining-page') && !operations
+  const dining = diningPage && !operations
   const next = authQuery()
   el.classList.toggle('app-nav-dining', dining)
   el.innerHTML = render(me, failed, dining, next)
@@ -171,7 +173,12 @@ export async function mountAppNav() {
 
   const toggle = el.querySelector('.app-nav-toggle')
   const cashier = location.pathname === '/staff/orders.html' && me && hasAnyRole(me, ['STAFF', 'ADMIN'])
-  if (dining || cashier) mountBackgroundMusic(toggle, cashier ? 'cashier' : 'guest')
+  if (dining) mountBackgroundMusic(toggle, 'guest', guestAudio)
+  else if (cashier) mountBackgroundMusic(toggle, 'cashier')
+  if (guestAudio && !dining) {
+    guestAudio.removeAttribute('src')
+    guestAudio.load()
+  }
   const panel = el.querySelector('#app-nav-panel')
   const updateToggleLabel = () => {
     const label = el.classList.contains('is-open')

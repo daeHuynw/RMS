@@ -48,6 +48,7 @@ let me
 let loggedIn = false
 let orderContext = null
 let ratings
+let sortAnimation
 const itemsById = new Map()
 const pendingOrders = new Set()
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -193,7 +194,44 @@ function sortMenu() {
   for (const container of listEl.querySelectorAll('.menu-items')) sortItems(container)
   sortItems(resultsList)
 }
-sortEl.addEventListener('change', sortMenu)
+
+async function animateSort() {
+  const visibleList = resultsEl.hidden
+    ? listEl.querySelector('.menu-section.is-current .menu-items')
+    : resultsList
+  if (reducedMotion.matches || !visibleList?.children.length) {
+    sortAnimation?.cancel()
+    sortAnimation = undefined
+    sortMenu()
+    return
+  }
+
+  const style = getComputedStyle(visibleList)
+  const start = { opacity: style.opacity, transform: style.transform }
+  sortAnimation?.cancel()
+  const exit = visibleList.animate([
+    start,
+    { opacity: 0, transform: 'translateY(-6px)' },
+  ], { duration: 110, easing: 'ease-in', fill: 'forwards' })
+  sortAnimation = exit
+  await exit.finished.catch(() => {})
+  if (sortAnimation !== exit) return
+
+  sortMenu()
+  const enter = visibleList.animate([
+    { opacity: 0, transform: 'translateY(8px)' },
+    { opacity: 1, transform: 'none' },
+  ], { duration: 230, easing: 'cubic-bezier(.22,.75,.25,1)' })
+  sortAnimation = enter
+  exit.cancel()
+  await enter.finished.catch(() => {})
+  if (sortAnimation === enter) sortAnimation = undefined
+}
+
+sortEl.addEventListener('change', animateSort)
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches && sortAnimation) void animateSort()
+})
 onLanguageChange(() => { if (sortEl.value === 'name') sortMenu() })
 
 let swipe
@@ -343,7 +381,10 @@ async function load() {
       badge.hidden = false
     }
   }
-  if (sortEl.value === 'rating') sortMenu()
+  if (sortEl.value === 'rating') {
+    if (sortAnimation) void animateSort()
+    else sortMenu()
+  }
 }
 retryMenu.addEventListener('click', () => { void load() })
 void load()
