@@ -7,6 +7,7 @@ import { escapeHtml } from '../utils.js'
 import { reveal } from '../effects.js'
 import { initHomeMotion } from './home-motion.js'
 import { initHomeContact } from './home-contact.js'
+import { initHomeDiningArt } from './home-dining-art.js'
 
 const titleEl = document.querySelector('#home-title')
 const subEl = document.querySelector('#home-sub')
@@ -38,12 +39,14 @@ function visibleCards(me) {
 const ghostBtn = (href, label) =>
   `<a class="btn-ghost" href="${href}">${escapeHtml(label)}</a>`
 
+const account = mountAppNav()
 const scheduleMotionUpdate = initHomeMotion()
+initHomeDiningArt()
 const email = import.meta.env.VITE_RMS_RESTAURANT_EMAIL?.trim()
 initHomeContact(email)
 
 
-const me = await mountAppNav()
+const me = await account
 const isOps = me != null && hasAnyRole(me, ['STAFF', 'KITCHEN', 'ADMIN']) && !hasAnyRole(me, ['CUSTOMER'])
 
 document.body.classList.toggle('home-ops-page', isOps)
