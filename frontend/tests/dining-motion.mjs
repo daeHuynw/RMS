@@ -60,6 +60,15 @@ try {
     await page.goto(url('/'))
     await page.waitForURL(url('/home.html'))
     await assertHeading(page, '#home-title.is-in')
+    const snow = page.locator('.home-arch-glass')
+    assert.equal(await snow.evaluate((glass) => getComputedStyle(glass).overflow), 'hidden')
+    await page.waitForFunction(() => {
+      const glass = document.querySelector('.home-arch-glass')
+      return ['::before', '::after'].every((layer) => getComputedStyle(glass, layer).animationPlayState === 'running')
+    })
+    assert.deepEqual(await snow.evaluate((glass) => ['::before', '::after'].map(
+      (layer) => getComputedStyle(glass, layer).animationDuration,
+    )), ['13s', '10s'])
     const intro = page.locator('#experience')
     const brand = page.locator('.app-nav-brand')
     assert.equal(await brand.evaluate((element) => element.inert), false)
@@ -158,7 +167,7 @@ try {
       const start = await heading.boundingBox()
       const art = await stage.boundingBox()
       await page.mouse.move(Math.round(art.x + art.width / 2), Math.round(art.y + art.height / 2))
-      for (let notch = 0; notch < 3; notch++) {
+      for (let notch = 0; notch < 2; notch++) {
         const before = await page.evaluate(() => scrollY)
         await page.mouse.wheel(0, 120)
         await page.waitForFunction((y) => scrollY >= y + 119, before)
@@ -168,6 +177,11 @@ try {
       }
     }
     // Cross the boundary by wheel so the new, tall course arrives under momentum.
+    const hold = await page.locator('#menu-category-2').evaluate((section) => (
+      parseFloat(getComputedStyle(section, '::after').height)
+      + parseFloat(getComputedStyle(section.querySelector('.menu-course-track'), '::after').height)
+    ))
+    assert(hold >= 380 && hold <= 500)
     const boundary = await filters.nth(1).evaluate((button) => {
       const section = document.getElementById(button.getAttribute('aria-controls'))
       return section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)
@@ -177,10 +191,10 @@ try {
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.is-current .menu-course-content')).opacity === '1')
     const firstStarter = page.locator('#menu-category-2 .menu-item').first()
     const firstY = (await firstStarter.boundingBox()).y
-    for (let notch = 0; notch < 3; notch++) {
+    for (let notch = 0; notch < 2; notch++) {
       const before = await page.evaluate(() => scrollY)
-      await page.mouse.wheel(0, 120)
-      await page.waitForFunction((y) => scrollY >= y + 119, before)
+      await page.mouse.wheel(0, 90)
+      await page.waitForFunction((y) => scrollY >= y + 89, before)
       assert(Math.abs((await firstStarter.boundingBox()).y - firstY) <= 2)
       assert.equal(await page.locator('.menu-scene').last().getAttribute('data-scene'), '1')
     }
@@ -216,6 +230,35 @@ try {
     await page.close()
     console.log(`${width}px: headings, overlay, transitions, language, Back, and reduced motion passed`)
   }
+
+  const featuredDishes = await openPage(390, { hasTouch: true })
+  await featuredDishes.clock.install()
+  await featuredDishes.goto(url('/home.html'))
+  const plate = featuredDishes.locator('.home-plate')
+  const currentDish = () => plate.locator('.is-current').getAttribute('src')
+  await featuredDishes.clock.fastForward(5100)
+  assert.match(await currentDish(), /fresh-spring-rolls/)
+  await plate.scrollIntoViewIfNeeded()
+  await featuredDishes.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  }))
+  await featuredDishes.clock.fastForward(5100)
+  assert.match(await currentDish(), /tamarind-duck/)
+  await featuredDishes.clock.fastForward(4000)
+  await plate.tap()
+  assert.match(await currentDish(), /prawn-rice-cakes/)
+  await featuredDishes.clock.fastForward(1500)
+  assert.match(await currentDish(), /prawn-rice-cakes/)
+  await featuredDishes.clock.fastForward(3600)
+  assert.match(await currentDish(), /fresh-spring-rolls/)
+  await featuredDishes.emulateMedia({ reducedMotion: 'reduce' })
+  await featuredDishes.clock.runFor(50)
+  await featuredDishes.clock.fastForward(5100)
+  assert.match(await currentDish(), /fresh-spring-rolls/)
+  await plate.press('Enter')
+  assert.match(await currentDish(), /tamarind-duck/)
+  await featuredDishes.close()
+  console.log('Featured dishes rotate in view, reset after a tap, and support reduced motion and keyboard input')
 
   const layout = await openPage(1920)
   await layout.emulateMedia({ reducedMotion: 'reduce' })

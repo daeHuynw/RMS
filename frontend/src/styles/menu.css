@@ -5,8 +5,8 @@
   --menu-scene-height: clamp(4rem, 19svh, 10rem);
   --menu-reading-top: calc(var(--menu-top) + var(--menu-bar-height) + var(--menu-scene-height));
   --menu-reading-height: calc(100dvh - var(--menu-reading-top));
-  --menu-entry-hold: clamp(480px, 64svh, 720px);
-  --menu-exit-hold: clamp(420px, 52svh, 600px);
+  --menu-entry-hold: clamp(190px, 33svh, 340px);
+  --menu-exit-hold: clamp(140px, 22svh, 240px);
   --menu-charcoal: #1c1213;
   --menu-light: #f7f1e7;
   --menu-muted: #dac9bc;
