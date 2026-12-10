@@ -68,7 +68,7 @@ try {
     })
     assert.deepEqual(await snow.evaluate((glass) => ['::before', '::after'].map(
       (layer) => getComputedStyle(glass, layer).animationDuration,
-    )), ['13s', '10s'])
+    )), ['11s', '8.5s'])
     const intro = page.locator('#experience')
     const brand = page.locator('.app-nav-brand')
     assert.equal(await brand.evaluate((element) => element.inert), false)
@@ -108,8 +108,13 @@ try {
     assert.equal(await intro.locator('h2 .char').first().evaluate((letter) => letter.getAnimations()[0].playState), 'finished')
 
     const scrollBefore = await page.evaluate(() => scrollY)
+    assert.equal(await intro.locator('h2').getAttribute('aria-label'), 'Khám phá ẩm thực nhà hàng')
+    assert.equal(await intro.locator('.home-intro-copy p').textContent(),
+      'Dạo qua thực đơn, chọn món yêu thích và thong thả thưởng thức.')
     await page.locator('[data-language="en"]').click()
-    await page.waitForFunction(() => document.querySelector('#experience h2').ariaLabel === 'Around the Table')
+    await page.waitForFunction(() => document.querySelector('#experience h2').ariaLabel === 'Discover Our Cuisine')
+    assert.equal(await intro.locator('.home-intro-copy p').textContent(),
+      'Browse the menu, choose what tempts you, and savour the meal.')
     assert.equal(await page.evaluate(() => scrollY), scrollBefore)
     assert.deepEqual(await page.evaluate(() => window.introAnimations), firstIntroStarts)
 
@@ -244,6 +249,15 @@ try {
   }))
   await featuredDishes.clock.fastForward(5100)
   assert.match(await currentDish(), /tamarind-duck/)
+  const swap = await plate.evaluate((element) => {
+    const animations = element.getAnimations({ subtree: true })
+    const exit = animations.find(({ effect }) => effect.target.matches('.home-plated-dish:not(.is-current)'))
+    const entrance = animations.find(({ effect }) => effect.target.matches('.home-plated-dish.is-current'))
+    const splash = animations.find(({ effect }) => effect.target.matches('.home-plate-splash'))
+    return [exit?.effect.getComputedTiming().endTime, entrance?.effect.getTiming().delay, splash?.effect.getTiming().delay]
+  })
+  const [exitEnd, entranceStart, splashStart] = swap
+  assert(splashStart < exitEnd && exitEnd <= entranceStart)
   await featuredDishes.clock.fastForward(4000)
   await plate.tap()
   assert.match(await currentDish(), /prawn-rice-cakes/)
@@ -257,6 +271,7 @@ try {
   assert.match(await currentDish(), /fresh-spring-rolls/)
   await plate.press('Enter')
   assert.match(await currentDish(), /tamarind-duck/)
+  assert.equal(await plate.evaluate((element) => element.getAnimations({ subtree: true }).length), 0)
   await featuredDishes.close()
   console.log('Featured dishes rotate in view, reset after a tap, and support reduced motion and keyboard input')
 

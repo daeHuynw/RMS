@@ -150,16 +150,16 @@
 
 .home-arch-glass::before {
   --snow-tile: 151px;
-  --snow-duration: 13s;
-  --snow-offset: -6s;
+  --snow-duration: 11s;
+  --snow-offset: -5s;
   opacity: .66;
   background-image: url('../assets/home/snow-distant.svg');
 }
 
 .home-arch-glass::after {
   --snow-tile: 227px;
-  --snow-duration: 10s;
-  --snow-offset: -4s;
+  --snow-duration: 8.5s;
+  --snow-offset: -3.4s;
   background-image: url('../assets/home/snow-near.svg');
 }
 
@@ -480,12 +480,32 @@
   width: 85%;
   height: 85%;
   opacity: 0;
-  scale: .96;
   pointer-events: none;
-  transition: opacity 320ms var(--ease-out), scale 320ms var(--ease-out);
 }
 
-.home-plated-dish.is-current { opacity: 1; scale: 1; }
+.home-plated-dish.is-current { opacity: 1; }
+
+.home-plate-splash {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  rotate: -13deg;
+  font-size: clamp(14px, 2.35vw, 34px);
+  width: .23em;
+  aspect-ratio: .72;
+  border-radius: 64% 36% 64% 36%;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow:
+    .22em -1.84em 0 -.025em #a67548,
+    1.32em -1.16em 0 -.045em #be8e5e,
+    1.95em .24em 0 -.02em #9e6846,
+    .93em 1.48em 0 -.05em #a67548,
+    -.47em 1.81em 0 -.015em #b48555,
+    -1.58em .88em 0 -.035em #a67548,
+    -1.74em -.53em 0 -.05em #bc8f62,
+    -.87em -1.36em 0 -.015em #9e6846;
+}
 
 .home-menu-art .home-plate:focus-visible {
   outline: 2px solid var(--home-burgundy);
@@ -504,7 +524,6 @@
 @media (prefers-reduced-motion: reduce) {
   .home-arch-glass::before,
   .home-arch-glass::after { animation: none; }
-  .home-plated-dish { transition: none; }
 }
 
 .home-fork,
