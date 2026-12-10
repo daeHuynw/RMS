@@ -13,9 +13,13 @@ const labels = {
   failed: ['Không phát được nhạc nền. Bấm để thử lại.', 'Music could not play. Select to retry.'],
 }
 
+function musicPreferences(scope) {
+  return scope === 'guest' ? sessionStorage : localStorage
+}
+
 function musicEnabled(scope) {
   try {
-    const saved = localStorage.getItem(`rms-music-${scope}`)
+    const saved = musicPreferences(scope).getItem(`rms-music-${scope}`)
     if (saved !== null) return saved === 'on'
   } catch {
     // The default still applies when browser storage is disabled.
@@ -23,14 +27,22 @@ function musicEnabled(scope) {
   return scope === 'guest'
 }
 
-export function prepareBackgroundMusic(scope) {
+export function prepareBackgroundMusic(scope, { startImmediately = false } = {}) {
   const audio = document.createElement('audio')
   audio.hidden = true
   audio.loop = true
   audio.preload = 'auto'
   if (customSource) audio.volume = .24
-  if (musicEnabled(scope)) audio.src = musicSource(audio)
-  return audio
+  let startup
+  if (musicEnabled(scope)) {
+    audio.src = musicSource(audio)
+    if (startImmediately) {
+      startup = audio.play()
+      // The navigation control reports the result once it is mounted.
+      void startup.catch(() => {})
+    }
+  }
+  return { audio, startup }
 }
 
 function musicSource(audio) {
@@ -38,7 +50,7 @@ function musicSource(audio) {
   return audio.canPlayType('audio/ogg; codecs="opus"') ? opusSource : mp3Source
 }
 
-export function mountBackgroundMusic(toggle, scope, audio = prepareBackgroundMusic(scope)) {
+export function mountBackgroundMusic(toggle, scope, { audio, startup } = prepareBackgroundMusic(scope)) {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'app-nav-sound'
@@ -96,13 +108,13 @@ export function mountBackgroundMusic(toggle, scope, audio = prepareBackgroundMus
   }
   audio.addEventListener('loadedmetadata', seek)
 
-  async function play() {
+  async function play(started) {
     const attempt = ++request
     show('starting')
     if (!audio.hasAttribute('src') || audio.error) audio.src = musicSource(audio)
     if (audio.readyState > 0) seek()
     try {
-      await audio.play()
+      await (started ?? audio.play())
       if (attempt === request) show('playing')
     } catch (error) {
       if (attempt === request) show(error.name === 'NotAllowedError' ? 'blocked' : 'failed')
@@ -130,7 +142,7 @@ export function mountBackgroundMusic(toggle, scope, audio = prepareBackgroundMus
   button.addEventListener('click', () => {
     enabled = state !== 'starting' && state !== 'playing'
     try {
-      localStorage.setItem(preferenceKey, enabled ? 'on' : 'off')
+      musicPreferences(scope).setItem(preferenceKey, enabled ? 'on' : 'off')
     } catch {
       // Use the in-memory choice.
     }
@@ -156,6 +168,6 @@ export function mountBackgroundMusic(toggle, scope, audio = prepareBackgroundMus
   })
 
   loadSession()
-  if (enabled) void play()
-  else show('off')
+  if (enabled) void play(startup)
+  else pause()
 }

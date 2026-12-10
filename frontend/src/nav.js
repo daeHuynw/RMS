@@ -1,4 +1,5 @@
 import { getLanguage, onLanguageChange } from './i18n.js'
+import { accessToken } from './api.js'
 import { changeLanguage } from './language-motion.js'
 import { authQuery } from './auth-return.js'
 import './validation.js'
@@ -127,10 +128,11 @@ export async function mountAppNav() {
   }
 
   const diningPage = document.body.classList.contains('dining-page')
-  const guestAudio = diningPage ? prepareBackgroundMusic('guest') : undefined
+  let guestMusic
   let me = null
   let failed = false
   try {
+    if (diningPage) guestMusic = prepareBackgroundMusic('guest', { startImmediately: !accessToken() })
     me = await fetchMe()
   } catch {
     failed = true
@@ -173,11 +175,11 @@ export async function mountAppNav() {
 
   const toggle = el.querySelector('.app-nav-toggle')
   const cashier = location.pathname === '/staff/orders.html' && me && hasAnyRole(me, ['STAFF', 'ADMIN'])
-  if (dining) mountBackgroundMusic(toggle, 'guest', guestAudio)
+  if (dining) mountBackgroundMusic(toggle, 'guest', guestMusic)
   else if (cashier) mountBackgroundMusic(toggle, 'cashier')
-  if (guestAudio && !dining) {
-    guestAudio.removeAttribute('src')
-    guestAudio.load()
+  if (guestMusic && !dining) {
+    guestMusic.audio.removeAttribute('src')
+    guestMusic.audio.load()
   }
   const panel = el.querySelector('#app-nav-panel')
   const updateToggleLabel = () => {
