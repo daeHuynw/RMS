@@ -24,6 +24,7 @@ public class SecurityConfig {
     // Khi nguoi dung dang ky hoac thay doi mat khau, mat khau se duoc ma hoa bang mot thuat toan ma hoa (nhu BCrypt) truoc khi luu vao co so du lieu. 
     // Khi nguoi dung dang nhap, mat khau nhap vao se duoc ma hoa va so sanh voi gia tri da ma hoa trong co so du lieu de xac thuc nguoi dung.
     @Bean
+    //bean nay dc tiem vao AuthService va AuthUserService de hash/ so password
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }

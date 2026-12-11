@@ -68,7 +68,7 @@ public class AuthService {
             throw ApiException.conflict("EMAIL_EXISTS", "Email already registered");
         }
         User user = new User(request.fullName().trim(), email, passwords.encode(request.password()), request.phone());
-        Role customer = roles.findByName("CUSTOMER")
+        Role customer = roles.findByName("CUSTOMER") //assign role CUSTOMER to new user
                 .orElseThrow(() -> new IllegalStateException("CUSTOMER role missing"));
         user.getRoles().add(customer);
         try {
@@ -122,7 +122,7 @@ public class AuthService {
         }
         token.revoke();
     }
-
+//issue() method generates a new access token and refresh token for the given user. It creates a list of role names from the user's roles, constructs a UserResponse object with the user's details, generates a random refresh token, saves it in the database, and returns an AuthResponse containing the access token, refresh token, expiration time, and user details.
     private AuthResponse issue(User user) {
         List<String> roleNames = user.getRoles().stream().map(Role::getName).toList();
         UserResponse body = new UserResponse(

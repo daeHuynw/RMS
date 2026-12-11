@@ -12,3 +12,9 @@ public class RmsApplication {
         SpringApplication.run(RmsApplication.class, args);
     }
 }
+
+//spring quet package com.rms; create bean cho tat ca cac class co annotation @Component, @Service, @Repository, @Controller, @RestController, @Configuration, @Bean
+//va tu dong truyen bean nay vao constructors cua cac bean khac (dependency injection) khi can thiet.
+
+//flyway chay migration v1-v19 trc khi jpa chay
+// roi hibernate so entity voi cac real table

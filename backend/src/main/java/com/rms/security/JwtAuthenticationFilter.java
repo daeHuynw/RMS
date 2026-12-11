@@ -31,6 +31,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             Long userId = null;
             try {
+                // cat bearer token, parse userId từ token. Nếu token không hợp lệ sẽ ném IllegalArgumentException.
                 userId = jwt.parseUserId(header.substring(7));
             } catch (IllegalArgumentException ignored) {
                 userId = null;

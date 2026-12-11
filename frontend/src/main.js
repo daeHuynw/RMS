@@ -17,7 +17,7 @@ function destination(user) {
   }
   return homePathFor(user)
 }
-
+// Nếu đã đăng nhập, chuyển hướng đến trang đích (hoặc trang chủ nếu không có trang đích).
 const me = await mountAppNav()
 if (accessToken() && me) {
   window.location.href = destination(me)
